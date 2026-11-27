@@ -570,8 +570,10 @@ Entre eles:
 
 ``` text
 003_create_ih_integration_credential.sql
-005_create_ih_execution_finished_at_index.sql
+004_create_ih_execution.sql
 ```
+
+As migrações para bancos já existentes ficam em `migration/`.
 
 ------------------------------------------------------------------------
 
@@ -604,10 +606,15 @@ Também podem ser configuradas pelas variáveis `EXECUTION_RETENTION_ENABLED`,
 de retenção precisa ser de pelo menos um dia e o cron deve ser uma expressão
 válida do Spring. Os testes desabilitam explicitamente o agendamento.
 
-Para instalações existentes, execute uma vez o script
-`005_create_ih_execution_finished_at_index.sql` antes de habilitar a rotina.
-O índice em `FINISHED_AT` atende a busca pela data de corte; os índices
-existentes são voltados à ordenação por início e aos filtros do histórico.
+O script `backend/database/install/004_create_ih_execution.sql` cria a tabela
+de histórico e seus índices, incluindo `IX_IH_EXECUTION_FINISHED_AT`, em novas
+instalações. Não é necessário executar também a migração para essas instalações.
+
+Para bancos existentes anteriores a essa alteração, a migração é
+`migration/002_add_ih_execution_finished_at_index`. Ela verifica se o índice já
+existe antes de criá-lo. Essa migração já foi executada no Oracle Cloud. O índice
+em `FINISHED_AT` atende a busca pela data de corte; os demais índices são
+voltados à ordenação por início e aos filtros do histórico.
 
 ## Principais APIs
 
@@ -875,6 +882,9 @@ integration-hub/
 │   │   ├── service/
 │   │   └── user/
 │   └── src/test/
+│
+├── migration/
+│   └── 002_add_ih_execution_finished_at_index
 │
 ├── frontend/
 │   ├── public/
