@@ -5,6 +5,8 @@ import br.com.integrationhub.integration.model.Execution;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -325,6 +327,44 @@ public class OracleExecutionRepository implements ExecutionRepository {
         );
 
         return total == null ? 0L : total;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int deleteFinalizedBefore(
+            LocalDateTime cutoff,
+            int batchSize) {
+
+        if (cutoff == null || batchSize <= 0) {
+            throw new IllegalArgumentException(
+                    "Data de corte e tamanho do lote devem ser válidos"
+            );
+        }
+
+        String sql = """
+                delete from ih_execution
+                 where id in (
+                       select id
+                         from ih_execution
+                        where finished_at is not null
+                          and finished_at < :cutoff
+                          and rownum <= :batchSize
+                 )
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue(
+                        "cutoff",
+                        Timestamp.valueOf(cutoff),
+                        Types.TIMESTAMP
+                )
+                .addValue(
+                        "batchSize",
+                        batchSize,
+                        Types.INTEGER
+                );
+
+        return jdbcTemplate.update(sql, params);
     }
 
     private MapSqlParameterSource buildFilterParameters(

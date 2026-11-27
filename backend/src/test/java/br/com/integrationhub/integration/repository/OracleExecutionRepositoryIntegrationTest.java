@@ -4,10 +4,13 @@ package br.com.integrationhub.integration.repository;
 import br.com.integrationhub.integration.model.Execution;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import javax.sql.DataSource;
+import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -176,6 +179,39 @@ class OracleExecutionRepositoryIntegrationTest {
 
             deleteExecutions(savedIds);
         }
+    }
+
+    @Test
+    void deveExecutarExclusaoDeRetencaoSemRegistrosElegiveisNoOracleReal() {
+
+        LocalDateTime cutoff = LocalDateTime.of(1900, 1, 1, 0, 0);
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue(
+                        "cutoff",
+                        Timestamp.valueOf(cutoff),
+                        Types.TIMESTAMP
+                );
+        Long eligibleRows = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                  from ih_execution
+                 where finished_at is not null
+                   and finished_at < :cutoff
+                """,
+                params,
+                Long.class
+        );
+
+        assertEquals(
+                0L,
+                eligibleRows == null ? 0L : eligibleRows,
+                "O teste só executa o DELETE Oracle quando não há "
+                        + "registros antigos elegíveis"
+        );
+        assertEquals(
+                0,
+                repository.deleteFinalizedBefore(cutoff, 1_000)
+        );
     }
 
     @Test

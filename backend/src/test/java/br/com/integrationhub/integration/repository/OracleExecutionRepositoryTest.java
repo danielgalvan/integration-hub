@@ -35,6 +35,63 @@ class OracleExecutionRepositoryTest {
     }
 
     @Test
+    void deveExcluirSomenteExecucoesFinalizadasAnterioresAoCorteEmLotes()
+            throws Exception {
+
+        LocalDateTime cutoff =
+                LocalDateTime.of(2026, 8, 20, 3, 0);
+
+        when(jdbcTemplate.update(
+                anyString(),
+                any(MapSqlParameterSource.class)
+        )).thenReturn(23);
+
+        int deleted = repository.deleteFinalizedBefore(cutoff, 1_000);
+
+        assertEquals(23, deleted);
+
+        ArgumentCaptor<String> sqlCaptor =
+                ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<MapSqlParameterSource> paramsCaptor =
+                ArgumentCaptor.forClass(MapSqlParameterSource.class);
+
+        verify(jdbcTemplate).update(
+                sqlCaptor.capture(),
+                paramsCaptor.capture()
+        );
+
+        String sql = normalizeSql(sqlCaptor.getValue());
+        MapSqlParameterSource params = paramsCaptor.getValue();
+
+        assertTrue(sql.contains("delete from ih_execution"));
+        assertTrue(sql.contains("finished_at is not null"));
+        assertTrue(sql.contains("finished_at < :cutoff"));
+        assertFalse(sql.contains("finished_at <= :cutoff"));
+        assertTrue(sql.contains("rownum <= :batchsize"));
+        assertEquals(Timestamp.valueOf(cutoff), params.getValue("cutoff"));
+        assertEquals(Types.TIMESTAMP, params.getSqlType("cutoff"));
+        assertEquals(1_000, params.getValue("batchSize"));
+        assertEquals(Types.INTEGER, params.getSqlType("batchSize"));
+    }
+
+    @Test
+    void deveRejeitarDataDeCorteOuTamanhoDeLoteInvalido() {
+
+        LocalDateTime cutoff = LocalDateTime.of(2026, 8, 20, 3, 0);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.deleteFinalizedBefore(null, 1_000)
+        );
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.deleteFinalizedBefore(cutoff, 0)
+        );
+
+        verifyNoInteractions(jdbcTemplate);
+    }
+
+    @Test
     void deveSalvarExecucaoComSucesso() {
 
         Execution execution = createExecution();
