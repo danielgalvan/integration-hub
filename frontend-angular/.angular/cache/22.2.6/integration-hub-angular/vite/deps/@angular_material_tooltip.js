@@ -1,1 +1,0 @@
-export { n as MAT_TOOLTIP_DEFAULT_OPTIONS, r as MAT_TOOLTIP_SCROLL_STRATEGY, i as MatTooltip, t as MatTooltipModule, a as SCROLL_THROTTLE_MS, o as TOOLTIP_PANEL_CLASS, s as TooltipComponent, c as getMatTooltipInvalidPositionError } from "./tooltip-DSUGCGD0.js";
