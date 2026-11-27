@@ -4,6 +4,9 @@ spring:
       mode: never
 
 integration-hub:
+  execution-retention:
+    enabled: false
+
   datasource:
     connections:
       test:

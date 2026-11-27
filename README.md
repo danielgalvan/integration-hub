@@ -523,6 +523,7 @@ IH_INTEGRATION
 IH_ENDPOINT
 IH_USERS
 IH_INTEGRATION_CREDENTIAL
+IH_EXECUTION
 ```
 
 ### `IH_INTEGRATION_CREDENTIAL`
@@ -569,9 +570,44 @@ Entre eles:
 
 ``` text
 003_create_ih_integration_credential.sql
+005_create_ih_execution_finished_at_index.sql
 ```
 
 ------------------------------------------------------------------------
+
+### Retenção do histórico de execuções — V2 2.10
+
+Para cada ambiente Oracle configurado, o backend remove automaticamente,
+em lotes, execuções finalizadas cuja
+`FINISHED_AT` seja anterior à data de corte. A rotina mantém registros em
+andamento (`FINISHED_AT` nulo) e também mantém registros exatamente na data
+de corte. Cada lote é executado em uma transação independente.
+
+Valores padrão: retenção de 90 dias, lote de 1.000 registros e execução
+diária às 03:00 no fuso horário do processo Java. A rotina vem habilitada;
+use `EXECUTION_RETENTION_ENABLED=false` para desabilitá-la.
+
+As propriedades podem ser configuradas no `application.yml`:
+
+``` yaml
+integration-hub:
+  execution-retention:
+    enabled: true
+    retention-days: 90
+    batch-size: 1000
+    cron: "0 0 3 * * *"
+```
+
+Também podem ser configuradas pelas variáveis `EXECUTION_RETENTION_ENABLED`,
+`EXECUTION_RETENTION_DAYS`, `EXECUTION_RETENTION_BATCH_SIZE` e
+`EXECUTION_RETENTION_CRON`. O lote deve estar entre 1 e 10.000; o período
+de retenção precisa ser de pelo menos um dia e o cron deve ser uma expressão
+válida do Spring. Os testes desabilitam explicitamente o agendamento.
+
+Para instalações existentes, execute uma vez o script
+`005_create_ih_execution_finished_at_index.sql` antes de habilitar a rotina.
+O índice em `FINISHED_AT` atende a busca pela data de corte; os índices
+existentes são voltados à ordenação por início e aos filtros do histórico.
 
 ## Principais APIs
 
@@ -906,6 +942,8 @@ A V2 concentra-se em três evoluções principais:
 ✓ Proteção ADMIN/CREATOR
 ✓ Testes automatizados do backend de credenciais
 ✓ Validação integrada com Oracle Cloud
+✓ Histórico de execuções com filtros e paginação
+✓ Retenção automática do histórico (V2 2.10)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais
@@ -913,9 +951,6 @@ A V2 concentra-se em três evoluções principais:
 ○ Próximas etapas:
   frontend de gerenciamento de credenciais
   migração definitiva do mecanismo legado da V1
-  histórico de execuções
-  filtros/paginação e tela de execuções
-  retenção do histórico
   bootstrap da primeira instalação
   proteção do último ADMIN
   testes finais, documentação e release v2.0.0

@@ -30,4 +30,8 @@ public interface ExecutionRepository {
             LocalDateTime startedFrom,
             LocalDateTime startedTo
     );
+
+    int deleteFinalizedBefore(
+            LocalDateTime cutoff,
+            int batchSize);
 }

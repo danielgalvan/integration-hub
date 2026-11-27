@@ -19,6 +19,12 @@ integration-hub:
   dynamic:
     max-results: ${DYNAMIC_MAX_RESULTS:1000}
 
+  execution-retention:
+    enabled: ${EXECUTION_RETENTION_ENABLED:true}
+    retention-days: ${EXECUTION_RETENTION_DAYS:90}
+    batch-size: ${EXECUTION_RETENTION_BATCH_SIZE:1000}
+    cron: "${EXECUTION_RETENTION_CRON:0 0 3 * * *}"
+
   security:
     jwt:
       secret: ${JWT_SECRET}
