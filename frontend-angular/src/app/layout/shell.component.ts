@@ -12,6 +12,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SessionService } from '../core/auth/session.service';
 import { ThemeService } from '../core/services/theme.service';
+import packageJson from '../../../package.json';
 
 @Component({
   selector: 'ihub-shell',
@@ -66,6 +67,7 @@ import { ThemeService } from '../core/services/theme.service';
           <span class="environment-copy">
             <small>AMBIENTE</small>
             <strong>{{ session.environmentName() || 'Não selecionado' }}</strong>
+            <small class="app-version">Integration Hub v{{ version }}</small>
           </span>
         </div>
       </mat-sidenav>
@@ -104,6 +106,7 @@ import { ThemeService } from '../core/services/theme.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
+  readonly version = packageJson.version;
   readonly session = inject(SessionService);
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);

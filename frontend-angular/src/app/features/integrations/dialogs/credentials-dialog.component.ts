@@ -144,6 +144,7 @@ export class CredentialsDialogComponent {
         warning: 'Trate a API Key como uma senha e envie-a no header X-API-Key. Não a coloque na URL.',
         secret,
         label: 'API Key',
+        maskByDefault: true,
       },
     });
   }

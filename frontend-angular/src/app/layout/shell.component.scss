@@ -75,6 +75,7 @@
 .environment-copy { flex: 1; min-width: 0; }
 .environment-copy small { color: #94a3b8; font-size: .68rem; letter-spacing: .08em; }
 .environment-copy strong { overflow: hidden; color: #f8fafc; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.environment-copy .app-version { color: #64748b; font-size: .67rem; letter-spacing: 0; }
 
 .workspace { min-width: 0; }
 .topbar { position: sticky; z-index: 3; top: 0; min-height: 80px; height: 80px; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--ihub-border); background: color-mix(in srgb, var(--ihub-surface) 98%, transparent); color: var(--ihub-text); backdrop-filter: blur(10px); }
