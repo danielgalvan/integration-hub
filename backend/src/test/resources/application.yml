@@ -7,6 +7,10 @@ integration-hub:
   execution-retention:
     enabled: false
 
+  bootstrap:
+    admin:
+      enabled: false
+
   datasource:
     connections:
       test:

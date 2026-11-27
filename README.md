@@ -510,6 +510,43 @@ ou:
 CORS_ALLOWED_ORIGINS
 ```
 
+### Bootstrap do primeiro administrador
+
+O bootstrap cria um usuário ADMIN ativo somente quando está habilitado e a
+tabela `IH_USERS` do ambiente processado está vazia. A senha é codificada pelo
+`PasswordEncoder` da aplicação e o primeiro acesso exige a troca da senha.
+Quando já existe qualquer usuário, o bootstrap ignora aquele ambiente sem
+alterar usuários, permissões ou senhas.
+
+O recurso fica desabilitado por padrão. Configure os valores por variáveis de
+ambiente; não grave a senha inicial em arquivos versionados:
+
+``` text
+BOOTSTRAP_ADMIN_ENABLED=true
+BOOTSTRAP_ADMIN_USERNAME=admin
+BOOTSTRAP_ADMIN_NAME=Administrador
+BOOTSTRAP_ADMIN_EMAIL=
+BOOTSTRAP_ADMIN_PASSWORD=<senha inicial fornecida pelo operador>
+```
+
+`BOOTSTRAP_ADMIN_PASSWORD` é obrigatória apenas quando o bootstrap está
+habilitado e o ambiente ainda não possui usuários. Username e nome também são
+validados nesse momento; e-mail é opcional. Senhas, hashes e valores de
+configuração não são escritos nos logs.
+
+Com múltiplas conexões Oracle, cada ambiente configurado é verificado de forma
+independente usando o roteamento de datasource existente. A aplicação registra
+se o ambiente foi inicializado ou ignorado por já conter usuários. Se um
+ambiente falhar, os demais ainda são processados; ao final, a inicialização da
+aplicação falha com o total de ambientes com erro. Assim, uma falha não fica
+silenciosa. Ambientes já inicializados permanecem intactos e são ignorados na
+próxima tentativa.
+
+Depois de criar o primeiro administrador em cada instalação necessária,
+desabilite o bootstrap com `BOOTSTRAP_ADMIN_ENABLED=false` e remova a senha
+inicial do ambiente de execução. O bootstrap não redefine senhas nem recupera
+acesso em instalações que já possuem usuários.
+
 ------------------------------------------------------------------------
 
 ## Persistência Oracle
@@ -954,6 +991,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Validação integrada com Oracle Cloud
 ✓ Histórico de execuções com filtros e paginação
 ✓ Retenção automática do histórico (V2 2.10)
+✓ Bootstrap da primeira instalação (V2 2.11)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais
@@ -961,7 +999,6 @@ A V2 concentra-se em três evoluções principais:
 ○ Próximas etapas:
   frontend de gerenciamento de credenciais
   migração definitiva do mecanismo legado da V1
-  bootstrap da primeira instalação
   proteção do último ADMIN
   testes finais, documentação e release v2.0.0
 ```

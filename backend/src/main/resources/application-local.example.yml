@@ -26,8 +26,8 @@ integration-hub:
 
   bootstrap:
     admin:
-      enabled: true
-      username: admin
-      name: Administrador
-      email: ''
-      password: altere_esta_senha
+      enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+      username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
+      name: ${BOOTSTRAP_ADMIN_NAME:Administrador}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}

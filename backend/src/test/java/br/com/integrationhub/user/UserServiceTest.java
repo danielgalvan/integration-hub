@@ -216,6 +216,11 @@ class UserServiceTest {
                 "S",
                 result.passwordChangeRequired()
         );
+
+        assertEquals("A", result.status());
+        assertEquals("A", result.type());
+
+        verify(passwordEncoder).encode("admin");
     }
 
     @Test
