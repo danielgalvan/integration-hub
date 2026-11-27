@@ -65,3 +65,6 @@ create index ix_ih_execution_credential
 
 create index ix_ih_execution_status
     on ih_execution (execution_status, started_at);
+
+create index ix_ih_execution_finished_at
+    on ih_execution (finished_at);

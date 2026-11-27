@@ -1,0 +1,15 @@
+declare
+    index_exists number;
+begin
+    select count(*)
+      into index_exists
+      from user_indexes
+     where index_name = 'IX_IH_EXECUTION_FINISHED_AT'
+       and table_name = 'IH_EXECUTION';
+
+    if index_exists = 0 then
+        execute immediate
+            'create index ix_ih_execution_finished_at on ih_execution (finished_at)';
+    end if;
+end;
+/
