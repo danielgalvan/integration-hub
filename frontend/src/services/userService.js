@@ -31,10 +31,12 @@ async function handleResponse(response) {
       .json()
       .catch(() => null)
 
-    throw new Error(
+    const failure = new Error(
       error?.message ||
         'Não foi possível concluir a operação.',
     )
+    failure.status = response.status
+    throw failure
   }
 
   if (response.status === 204) {

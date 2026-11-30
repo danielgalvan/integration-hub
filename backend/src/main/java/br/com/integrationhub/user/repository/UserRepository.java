@@ -21,6 +21,10 @@ public interface UserRepository {
 
     long count();
 
+    void lockUserManagement();
+
+    long countActiveAdministrators();
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);

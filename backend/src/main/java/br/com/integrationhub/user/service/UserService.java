@@ -9,6 +9,7 @@ import br.com.integrationhub.user.model.User;
 import br.com.integrationhub.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.List;
@@ -133,17 +134,24 @@ public class UserService {
         );
     }
 
+    @Transactional
     public UserResponse update(
             Long id,
             UserUpdateRequest request
     ) {
 
+        userRepository.lockUserManagement();
         User current = userRepository.findById(id)
                 .orElseThrow(
                         () -> new IllegalArgumentException(
                                 "Usuário não encontrado"
                         )
                 );
+
+        if (isActiveAdministrator(current)
+                && !isActiveAdministrator(request.status(), request.type())) {
+            ensureAnotherActiveAdministrator();
+        }
 
         validateUsernameForUpdate(
                 id,
@@ -173,7 +181,10 @@ public class UserService {
         );
     }
 
+    @Transactional
     public void delete(Long id) {
+
+        userRepository.lockUserManagement();
 
         User user = userRepository.findById(id)
                 .orElseThrow(
@@ -182,9 +193,29 @@ public class UserService {
                         )
                 );
 
+        if (isActiveAdministrator(user)) {
+            ensureAnotherActiveAdministrator();
+        }
+
         userRepository.deleteById(
                 user.id()
         );
+    }
+
+    private boolean isActiveAdministrator(User user) {
+        return isActiveAdministrator(user.status(), user.type());
+    }
+
+    private boolean isActiveAdministrator(String status, String type) {
+        return "A".equals(status) && "A".equals(type);
+    }
+
+    private void ensureAnotherActiveAdministrator() {
+        if (userRepository.countActiveAdministrators() <= 1) {
+            throw new IllegalStateException(
+                    "Não é possível realizar esta operação. O ambiente deve possuir pelo menos um administrador ativo."
+            );
+        }
     }
 
     public User changePassword(

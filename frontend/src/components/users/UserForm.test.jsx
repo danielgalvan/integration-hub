@@ -23,5 +23,34 @@ describe('UserForm', () => {
       username: 'novo.usuario', name: 'Novo Usuário', email: 'novo@example.com', type: 'C',
     })
   })
+
+  it('mantém perfil e status do último administrador protegidos, permitindo editar os demais dados', () => {
+    const onSave = vi.fn()
+    const user = {
+      id: 1,
+      username: 'admin',
+      name: 'Administrador',
+      email: 'admin@example.com',
+      type: 'A',
+      status: 'A',
+    }
+    render(<UserForm user={user} lastAdmin saving={false} onSave={onSave} onCancel={vi.fn()} />)
+
+    expect(screen.getByLabelText('Perfil')).toBeDisabled()
+    expect(screen.getByLabelText('Status')).toBeDisabled()
+    expect(screen.getByText(/pelo menos um administrador ativo/i)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Novo nome' } })
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'novo@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    expect(onSave).toHaveBeenCalledWith({
+      username: 'admin',
+      name: 'Novo nome',
+      email: 'novo@example.com',
+      type: 'A',
+      status: 'A',
+    })
+  })
 })
 

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -313,6 +315,44 @@ class OracleUserRepositoryTest {
         assertEquals(2L, count);
         assertTrue(usernameExists);
         assertTrue(!emailExists);
+    }
+
+    @Test
+    void deveBloquearMutacoesConcorrentesDaTabelaDeUsuariosNaTransacao() {
+        JdbcTemplate plainJdbcTemplate = mock(JdbcTemplate.class);
+        when(jdbcTemplate.getJdbcTemplate()).thenReturn(plainJdbcTemplate);
+
+        repository.lockUserManagement();
+
+        verify(plainJdbcTemplate).execute(
+                "lock table ih_users in share row exclusive mode"
+        );
+    }
+
+    @Test
+    void deveContarSomenteAdministradoresAtivosComParametros() {
+        when(jdbcTemplate.queryForObject(
+                anyString(),
+                ArgumentMatchers.any(MapSqlParameterSource.class),
+                ArgumentMatchers.<Class<Long>>any()
+        )).thenReturn(1L);
+
+        assertEquals(1L, repository.countActiveAdministrators());
+
+        ArgumentCaptor<String> sqlCaptor =
+                ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<MapSqlParameterSource> parametersCaptor =
+                ArgumentCaptor.forClass(MapSqlParameterSource.class);
+        verify(jdbcTemplate).queryForObject(
+                sqlCaptor.capture(),
+                parametersCaptor.capture(),
+                eq(Long.class)
+        );
+
+        assertTrue(sqlCaptor.getValue().contains("ie_situacao = :status"));
+        assertTrue(sqlCaptor.getValue().contains("ie_tipo_usuario = :type"));
+        assertEquals("A", parametersCaptor.getValue().getValue("status"));
+        assertEquals("A", parametersCaptor.getValue().getValue("type"));
     }
 
     @SuppressWarnings("unchecked")

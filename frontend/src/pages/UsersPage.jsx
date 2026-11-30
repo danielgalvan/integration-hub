@@ -15,6 +15,8 @@ function UsersPage() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const activeAdmins = users.filter((user) => user.status === 'A' && user.type === 'A')
+  const isLastAdmin = (user) => activeAdmins.length === 1 && activeAdmins[0].id === user.id
 
   const [showForm, setShowForm] = useState(false)
   const [selectedUser, setSelectedUser] = useState(null)
@@ -57,10 +59,10 @@ function UsersPage() {
     load()
   }, [])
 
-  async function loadUsers() {
+  async function loadUsers(preserveError = false) {
     try {
       setLoading(true)
-      setError(null)
+      if (!preserveError) setError(null)
 
       const data = await getUsers()
 
@@ -114,6 +116,7 @@ function UsersPage() {
       await loadUsers()
       handleCloseForm()
     } catch (err) {
+      if (err?.status === 409) await loadUsers(true)
       setError(
         err?.message ||
           'Não foi possível salvar o usuário.',
@@ -185,6 +188,8 @@ function UsersPage() {
     } catch (err) {
       setUserToDelete(null)
 
+      if (err?.status === 409) await loadUsers(true)
+
       setError(
         err?.message ||
           'Não foi possível excluir o usuário.',
@@ -232,6 +237,7 @@ function UsersPage() {
         <UserForm
           key={selectedUser?.id ?? 'new'}
           user={selectedUser}
+          lastAdmin={selectedUser ? isLastAdmin(selectedUser) : false}
           saving={saving}
           onSave={handleSaveUser}
           onCancel={handleCloseForm}
@@ -330,6 +336,8 @@ function UsersPage() {
                         <button
                           type="button"
                           className="users-page__action--danger"
+                          disabled={isLastAdmin(user)}
+                          title={isLastAdmin(user) ? 'O ambiente deve possuir pelo menos um administrador ativo.' : undefined}
                           onClick={() =>
                             handleDeleteUser(user)
                           }

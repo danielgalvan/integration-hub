@@ -3,6 +3,7 @@ import './UserForm.css'
 
 function UserForm({
   user,
+  lastAdmin = false,
   saving,
   onSave,
   onCancel,
@@ -151,7 +152,7 @@ function UserForm({
               name="type"
               value={form.type}
               onChange={handleChange}
-              disabled={saving}
+              disabled={saving || lastAdmin}
             >
               <option value="A">
                 Administrador
@@ -178,7 +179,7 @@ function UserForm({
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                disabled={saving}
+                disabled={saving || lastAdmin}
               >
                 <option value="A">
                   Ativo
@@ -191,6 +192,13 @@ function UserForm({
             </div>
           )}
         </div>
+
+        {lastAdmin && (
+          <div className="user-form__info" role="note">
+            <strong>Último administrador ativo</strong>
+            <span>O ambiente deve manter pelo menos um administrador ativo. Você ainda pode editar os demais dados e redefinir a senha.</span>
+          </div>
+        )}
 
         {!user && (
           <div className="user-form__info">

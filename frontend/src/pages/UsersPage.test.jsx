@@ -8,7 +8,11 @@ const userService = vi.hoisted(() => ({
 
 vi.mock('../services/userService', () => userService)
 vi.mock('../components/users/UserForm', () => ({
-  default: ({ onSave }) => <button type="button" onClick={() => onSave({ username: 'novo', name: 'Novo', email: null, type: 'U' })}>Salvar usuário</button>,
+  default: ({ onSave, lastAdmin }) => (
+    <div data-testid="user-form" data-last-admin={String(lastAdmin)}>
+      <button type="button" onClick={() => onSave({ username: 'novo', name: 'Novo', email: null, type: 'U', status: 'A' })}>Salvar usuário</button>
+    </div>
+  ),
 }))
 vi.mock('../components/users/TemporaryPasswordDialog', () => ({
   default: ({ password }) => <div>Senha: {password}</div>,
@@ -86,7 +90,7 @@ describe('UsersPage', () => {
         username: 'admin',
         name: 'Admin',
         email: null,
-        type: 'A',
+        type: 'U',
         status: 'A',
         passwordChangeRequired: false,
       },
@@ -119,7 +123,7 @@ describe('UsersPage', () => {
         username: 'admin',
         name: 'Admin',
         email: null,
-        type: 'A',
+        type: 'U',
         status: 'A',
         passwordChangeRequired: false,
       },
@@ -136,6 +140,67 @@ describe('UsersPage', () => {
 
     expect(userService.deleteUser).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('impede excluir o último administrador ativo e ainda permite abrir a edição', async () => {
+    userService.getUsers.mockResolvedValue([
+      { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' },
+      { id: 2, username: 'admin-inativo', name: 'Admin inativo', type: 'A', status: 'I' },
+    ])
+    render(<UsersPage />)
+
+    const deleteButtons = await screen.findAllByRole('button', { name: 'Excluir' })
+    expect(deleteButtons[0]).toBeDisabled()
+    expect(deleteButtons[0].title).toContain('pelo menos um administrador ativo')
+    expect(deleteButtons[1]).toBeEnabled()
+
+    fireEvent.click(within(screen.getByText('admin').closest('tr')).getByRole('button', { name: 'Editar' }))
+    expect(screen.getByTestId('user-form')).toHaveAttribute('data-last-admin', 'true')
+    expect(screen.getByRole('button', { name: 'Salvar usuário' })).toBeEnabled()
+  })
+
+  it('considera todos os administradores ativos e não conta os inativos', async () => {
+    userService.getUsers.mockResolvedValue([
+      { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' },
+      { id: 2, username: 'admin2', name: 'Admin 2', type: 'A', status: 'A' },
+      { id: 3, username: 'admin-inativo', name: 'Admin inativo', type: 'A', status: 'I' },
+    ])
+    render(<UsersPage />)
+
+    const deleteButtons = await screen.findAllByRole('button', { name: 'Excluir' })
+    expect(deleteButtons.every((button) => !button.disabled)).toBe(true)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+    expect(screen.getByTestId('user-form')).toHaveAttribute('data-last-admin', 'false')
+  })
+
+  it('atualiza a lista e mantém a mensagem quando a API rejeita uma atualização por conflito', async () => {
+    const activeAdmin = { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' }
+    const conflict = Object.assign(new Error('O ambiente deve possuir pelo menos um administrador ativo.'), { status: 409 })
+    userService.getUsers.mockResolvedValueOnce([activeAdmin]).mockResolvedValueOnce([activeAdmin])
+    userService.updateUser.mockRejectedValue(conflict)
+    render(<UsersPage />)
+    await screen.findByText('admin')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar usuário' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('pelo menos um administrador ativo')
+    await waitFor(() => expect(userService.getUsers).toHaveBeenCalledTimes(2))
+  })
+
+  it('atualiza a lista depois de conflito ao excluir usuário', async () => {
+    const regular = { id: 3, username: 'usuario', name: 'Usuário', type: 'U', status: 'A' }
+    const conflict = Object.assign(new Error('O ambiente deve possuir pelo menos um administrador ativo.'), { status: 409 })
+    userService.getUsers.mockResolvedValueOnce([regular]).mockResolvedValueOnce([regular])
+    userService.deleteUser.mockRejectedValue(conflict)
+    render(<UsersPage />)
+    await screen.findByText('usuario')
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('pelo menos um administrador ativo')
+    await waitFor(() => expect(userService.getUsers).toHaveBeenCalledTimes(2))
   })
 })
 
