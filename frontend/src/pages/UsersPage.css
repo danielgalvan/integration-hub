@@ -155,6 +155,11 @@
   background: #f8fafc;
 }
 
+.users-page__actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .users-page__actions
   .users-page__action--danger {
   border-color: #fecaca;

@@ -959,6 +959,132 @@ class UserServiceTest {
         );
     }
 
+    @Test
+    void deveImpedirExclusaoDoUltimoAdministradorAtivo() {
+        User admin = createUser(1L, "admin", "Administrador", null, "$hash", "A", "A", "N");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(userRepository.countActiveAdministrators()).thenReturn(1L);
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> userService.delete(1L));
+
+        assertTrue(error.getMessage().contains("pelo menos um administrador ativo"));
+        verify(userRepository).lockUserManagement();
+        verify(userRepository, never()).deleteById(1L);
+    }
+
+    @Test
+    void deveImpedirInativacaoOuMudancaDePerfilDoUltimoAdministrador() {
+        User admin = createUser(1L, "admin", "Administrador", null, "$hash", "A", "A", "N");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(userRepository.countActiveAdministrators()).thenReturn(1L);
+
+        for (UserUpdateRequest request : List.of(
+                new UserUpdateRequest("admin", "Administrador", null, "I", "A"),
+                new UserUpdateRequest("admin", "Administrador", null, "A", "U"),
+                new UserUpdateRequest("admin", "Administrador", null, "I", "U")
+        )) {
+            assertThrows(IllegalStateException.class, () -> userService.update(1L, request));
+        }
+        verify(userRepository, never()).update(any());
+    }
+
+    @Test
+    void devePermitirExcluirAdministradorSeExistirOutroAtivo() {
+        User admin = createUser(1L, "admin", "Administrador", null, "$hash", "A", "A", "N");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(userRepository.countActiveAdministrators()).thenReturn(2L);
+        userService.delete(1L);
+        verify(userRepository).deleteById(1L);
+    }
+
+    @Test
+    void devePermitirEditarDadosDoUltimoAdministradorSemAlterarSeuEstado() {
+        User admin = createUser(1L, "admin", "Administrador", null, "$hash", "A", "A", "N");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(userRepository.findByUsername("admin.novo")).thenReturn(Optional.empty());
+        when(userRepository.findAll()).thenReturn(List.of(admin));
+        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse response = userService.update(1L, new UserUpdateRequest(
+                "admin.novo", "Nome atualizado", "admin@example.com", "A", "A"));
+
+        assertEquals("admin.novo", response.username());
+        assertEquals("Nome atualizado", response.name());
+        assertEquals("admin@example.com", response.email());
+        assertEquals("A", response.status());
+        assertEquals("A", response.type());
+        verify(userRepository, never()).countActiveAdministrators();
+    }
+
+    @Test
+    void devePermitirExcluirUsuarioComumSemContarAdministradores() {
+        User regular = createUser(2L, "consumidor", "Consumidor", null, "$hash", "A", "U", "N");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(regular));
+
+        userService.delete(2L);
+
+        verify(userRepository).deleteById(2L);
+        verify(userRepository, never()).countActiveAdministrators();
+    }
+
+    @Test
+    void devePermitirExcluirAdministradorInativoSemContarAdministradores() {
+        User inactiveAdmin = createUser(2L, "admin.inativo", "Administrador", null, "$hash", "I", "A", "N");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(inactiveAdmin));
+
+        userService.delete(2L);
+
+        verify(userRepository).deleteById(2L);
+        verify(userRepository, never()).countActiveAdministrators();
+    }
+
+    @Test
+    void devePermitirRebaixarAdministradorQuandoExisteOutroAtivo() {
+        User admin = createUser(1L, "admin", "Administrador", null, "$hash", "A", "A", "N");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(userRepository.countActiveAdministrators()).thenReturn(2L);
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse response = userService.update(1L, new UserUpdateRequest(
+                "admin", "Administrador", null, "I", "U"));
+
+        assertEquals("I", response.status());
+        assertEquals("U", response.type());
+        verify(userRepository).countActiveAdministrators();
+        verify(userRepository).update(any(User.class));
+    }
+
+    @Test
+    void devePermitirPromoverUsuarioComumQuandoNaoHaAdministradoresAtivos() {
+        User regular = createUser(2L, "usuario", "Usuário", null, "$hash", "A", "U", "N");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(regular));
+        when(userRepository.findByUsername("usuario")).thenReturn(Optional.of(regular));
+        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse response = userService.update(2L, new UserUpdateRequest(
+                "usuario", "Usuário", null, "A", "A"));
+
+        assertEquals("A", response.status());
+        assertEquals("A", response.type());
+        verify(userRepository, never()).countActiveAdministrators();
+    }
+
+    @Test
+    void devePermitirAtivarAdministradorInativoSemContarAdministradores() {
+        User inactiveAdmin = createUser(2L, "admin.inativo", "Administrador", null, "$hash", "I", "A", "N");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(inactiveAdmin));
+        when(userRepository.findByUsername("admin.inativo")).thenReturn(Optional.of(inactiveAdmin));
+        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse response = userService.update(2L, new UserUpdateRequest(
+                "admin.inativo", "Administrador", null, "A", "A"));
+
+        assertEquals("A", response.status());
+        assertEquals("A", response.type());
+        verify(userRepository, never()).countActiveAdministrators();
+    }
+
     private User createUser(
             Long id,
             String username,

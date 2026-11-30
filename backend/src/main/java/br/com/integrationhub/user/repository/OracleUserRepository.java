@@ -14,6 +14,23 @@ public class OracleUserRepository implements UserRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
+    @Override
+    public void lockUserManagement() {
+        jdbcTemplate.getJdbcTemplate().execute(
+                "lock table ih_users in share row exclusive mode"
+        );
+    }
+
+    @Override
+    public long countActiveAdministrators() {
+        Long count = jdbcTemplate.queryForObject(
+                "select count(*) from ih_users where ie_situacao = :status and ie_tipo_usuario = :type",
+                new MapSqlParameterSource().addValue("status", "A").addValue("type", "A"),
+                Long.class
+        );
+        return count == null ? 0 : count;
+    }
+
     public OracleUserRepository(
             NamedParameterJdbcTemplate jdbcTemplate
     ) {

@@ -51,6 +51,18 @@ describe('userService', () => {
     await expect(resetUserPassword(10)).rejects.toThrow('Você não possui permissão')
   })
 
+  it('preserva o status e a mensagem do conflito de negócio', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
+      { message: 'O ambiente deve possuir pelo menos um administrador ativo.' },
+      { ok: false, status: 409 },
+    )))
+
+    await expect(deleteUser(10)).rejects.toMatchObject({
+      message: 'O ambiente deve possuir pelo menos um administrador ativo.',
+      status: 409,
+    })
+  })
+
   it('atualiza e exclui usuário pelo identificador', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(response({ id: 10 }))

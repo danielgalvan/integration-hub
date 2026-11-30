@@ -274,6 +274,44 @@ O gerenciamento de usuários inclui:
 -   reset administrativo;
 -   armazenamento somente do hash BCrypt.
 
+### Proteção do último administrador ativo — V2 2.12
+
+Cada ambiente precisa manter pelo menos um usuário com status `A` (ativo) e
+perfil `A` (administrador). A regra é aplicada no backend, na mesma conexão e
+transação do ambiente escolhido pelo JWT:
+
+- não permite excluir, inativar ou rebaixar o último administrador ativo;
+- permite editar nome, usuário e e-mail, além de trocar ou redefinir a senha;
+- permite remover ou rebaixar um administrador quando outro administrador
+  ativo permanecer;
+- não conta administradores inativos e permite promover ou ativar usuários para
+  recuperar ambientes sem administrador ativo.
+
+As rotas `PUT /api/users/{id}` e `DELETE /api/users/{id}` retornam `409 Conflict`
+com uma mensagem de negócio quando a operação deixaria o ambiente sem
+administrador ativo. React e Angular antecipam a restrição na tela de usuários,
+mas a validação do backend é a proteção definitiva. A lista usada pelo React é
+a resposta completa de `GET /api/users`, sem paginação local para essa regra.
+
+Para evitar que duas requisições simultâneas removam os últimos administradores,
+as operações de atualização e exclusão são transacionais e obtêm no Oracle um
+bloqueio `SHARE ROW EXCLUSIVE` da tabela `IH_USERS` antes de consultar o usuário e
+contar administradores ativos. O Oracle mantém esse bloqueio até commit ou
+rollback; assim, outras instâncias que tentem alterar ou excluir usuários da
+mesma tabela aguardam e validam a quantidade já atualizada. O bloqueio usa o
+datasource selecionado pelo contexto do JWT, isolando ambientes. Não é necessária
+migração ou alteração de schema.
+
+Os testes automatizados verificam as regras de serviço, consulta parametrizada,
+resposta HTTP de conflito e restrições dos dois frontends. A suíte não executa
+testes concorrentes em Oracle real. Para comprovar a coordenação entre instâncias,
+use um ambiente Oracle isolado com dois administradores ativos e envie, quase ao
+mesmo tempo e por duas instâncias ou sessões, operações para excluir ou inativar
+cada administrador. Uma operação deve concluir; a outra deve retornar `409`, e
+deve restar exatamente um administrador ativo. Em seguida, confirme que editar
+os demais dados do administrador restante funciona e que ativar/promover outro
+usuário permite voltar a gerenciar os administradores normalmente.
+
 ------------------------------------------------------------------------
 
 ## Autenticação dos endpoints dinâmicos
@@ -970,6 +1008,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Retenção automática do histórico (V2 2.10)
 ✓ Bootstrap da primeira instalação (V2 2.11)
 ✓ Melhorias de segurança e configuração do bootstrap (V2 2.11.1)
+✓ Proteção do último administrador ativo (V2 2.12)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais
@@ -977,8 +1016,7 @@ A V2 concentra-se em três evoluções principais:
 ○ Próximas etapas:
   frontend de gerenciamento de credenciais
   migração definitiva do mecanismo legado da V1
-  proteção do último ADMIN
-  testes finais, documentação e release v2.0.0
+  testes finais e release v2.0.0
 ```
 
 ### Fora do escopo atual
