@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,9 +9,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { Environment } from '../../../core/models/auth.models';
 import { SessionService } from '../../../core/auth/session.service';
+
+type SetupAvailability = 'checking' | 'available' | 'unavailable' | 'error';
 
 @Component({
   selector: 'ihub-login',
@@ -25,11 +28,14 @@ export class LoginComponent {
   private readonly api = inject(AuthApiService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
   readonly environments = signal<Environment[]>([]);
   readonly loadingEnvironments = signal(true);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly setupAvailability = signal<SetupAvailability>('checking');
+  readonly setupMessage = signal('');
   readonly form = this.fb.nonNullable.group({
     environment: ['', Validators.required],
     username: ['', Validators.required],
@@ -37,12 +43,25 @@ export class LoginComponent {
   });
 
   constructor() {
+    const navigationState = this.router.getCurrentNavigation()?.extras.state as {
+      setupSuccess?: boolean;
+      setupUnavailable?: boolean;
+    } | undefined;
+    if (navigationState?.setupSuccess) {
+      this.setupMessage.set('Administrador criado. Agora você já pode entrar com as credenciais definidas.');
+    } else if (navigationState?.setupUnavailable) {
+      this.setupMessage.set('A configuração inicial não está disponível neste ambiente.');
+    }
+
+    const requestedEnvironment = this.route.snapshot.queryParamMap.get('environment');
     this.form.controls.environment.disable({ emitEvent: false });
-    this.api.environments().subscribe({
+    this.api.environments().pipe(takeUntilDestroyed()).subscribe({
       next: environments => {
         this.environments.set(environments);
-        if (environments[0]) {
-          this.form.controls.environment.setValue(environments[0].id);
+        const selected = environments.find(environment => environment.id === requestedEnvironment)
+          ?? environments[0];
+        if (selected) {
+          this.form.controls.environment.setValue(selected.id);
           this.form.controls.environment.enable({ emitEvent: false });
         }
         if (!environments.length) this.error.set('Nenhum ambiente está disponível para acesso.');
@@ -53,6 +72,20 @@ export class LoginComponent {
         this.loadingEnvironments.set(false);
       },
     });
+
+    this.form.controls.environment.valueChanges.pipe(
+      startWith(this.form.controls.environment.value),
+      distinctUntilChanged(),
+      switchMap(environment => {
+        if (!environment) return of('checking' as const);
+        this.setupAvailability.set('checking');
+        return this.api.setupStatus(environment).pipe(
+          map(status => status.available ? 'available' as const : 'unavailable' as const),
+          catchError(() => of('error' as const)),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe(status => this.setupAvailability.set(status));
   }
 
   submit(): void {

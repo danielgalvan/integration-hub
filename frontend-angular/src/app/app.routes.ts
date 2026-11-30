@@ -8,6 +8,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/pages/login.component').then(module => module.LoginComponent),
   },
   {
+    path: 'setup',
+    loadComponent: () => import('./features/login/pages/setup.component').then(module => module.SetupComponent),
+  },
+  {
     path: 'change-password',
     loadComponent: () => import('./features/login/pages/change-password.component').then(module => module.ChangePasswordComponent),
     canActivate: [authGuard],

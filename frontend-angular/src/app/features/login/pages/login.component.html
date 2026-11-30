@@ -69,6 +69,26 @@
           }
         </button>
       </form>
+
+      @if (setupMessage()) {
+        <div class="setup-success" role="status">{{ setupMessage() }}</div>
+      }
+      @if (setupAvailability() === 'available') {
+        <a
+          mat-button
+          class="setup-link"
+          [routerLink]="['/setup']"
+          [queryParams]="{ environment: form.controls.environment.value }"
+        >
+          Configurar primeiro administrador
+        </a>
+      } @else if (setupAvailability() === 'checking') {
+        <p class="setup-status" role="status">Verificando configuração inicial…</p>
+      } @else if (setupAvailability() === 'error') {
+        <p class="setup-status" role="status">
+          Não foi possível verificar se a configuração inicial está disponível.
+        </p>
+      }
     </mat-card-content>
 
     <footer class="login-footer">Integration Hub</footer>

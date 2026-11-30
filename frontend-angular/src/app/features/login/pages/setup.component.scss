@@ -1,0 +1,162 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.setup-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px 16px;
+  background: #f1f5f9;
+}
+
+.setup-card {
+  width: min(480px, 100%);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 35px rgb(15 23 42 / 9%);
+}
+
+.setup-brand {
+  padding: 24px 30px;
+  background: #0f172a;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.brand strong,
+.brand small {
+  display: block;
+}
+
+.brand strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.brand small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.setup-content {
+  padding: 32px !important;
+}
+
+.setup-heading {
+  margin-bottom: 24px;
+}
+
+.setup-heading h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.setup-heading p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+form {
+  display: grid;
+  gap: 6px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 13px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-banner mat-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  font-size: 19px;
+}
+
+.submit-button {
+  display: inline-flex;
+  width: 100%;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.setup-status {
+  margin: 16px 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.retry-button,
+.back-button {
+  display: flex;
+  margin: 12px auto 0;
+}
+
+.setup-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .setup-page {
+    padding: 16px;
+  }
+
+  .setup-brand {
+    padding: 22px 24px;
+  }
+
+  .setup-content {
+    padding: 26px 24px !important;
+  }
+}

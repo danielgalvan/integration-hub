@@ -1,0 +1,107 @@
+<main class="setup-page">
+  <mat-card class="setup-card">
+    <header class="setup-brand">
+      <a class="brand" routerLink="/login" aria-label="Integration Hub">
+        <span class="brand-mark">IH</span>
+        <span>
+          <strong>Integration Hub</strong>
+          <small>Configuração segura da instalação</small>
+        </span>
+      </a>
+    </header>
+
+    <mat-card-content class="setup-content">
+      <div class="setup-heading">
+        <h1>Criar primeiro administrador</h1>
+        <p>Defina as credenciais administrativas para o ambiente <strong>{{ environment() }}</strong>.</p>
+      </div>
+
+      @if (status() === 'checking') {
+        <p class="setup-status" role="status">Verificando se a configuração inicial está disponível…</p>
+      } @else if (status() === 'error') {
+        <div class="error-banner" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span>Não foi possível verificar o estado da instalação. Tente novamente ou volte ao login.</span>
+        </div>
+        <button mat-button type="button" class="retry-button" (click)="retry()">Tentar novamente</button>
+      } @else if (status() === 'available') {
+        <form [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
+          <mat-form-field appearance="outline">
+            <mat-label>Usuário</mat-label>
+            <input matInput formControlName="username" name="ihub-setup-username" autocomplete="off" maxlength="100" required>
+            @if (form.controls.username.hasError('required') && form.controls.username.touched) {
+              <mat-error>Informe um usuário.</mat-error>
+            }
+            @if (form.controls.username.hasError('pattern') && form.controls.username.touched) {
+              <mat-error>Informe um usuário válido.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Nome</mat-label>
+            <input matInput formControlName="name" name="ihub-setup-name" autocomplete="name" maxlength="200" required>
+            @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+              <mat-error>Informe o nome.</mat-error>
+            }
+            @if (form.controls.name.hasError('pattern') && form.controls.name.touched) {
+              <mat-error>Informe um nome válido.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>E-mail (opcional)</mat-label>
+            <input matInput type="email" formControlName="email" name="ihub-setup-email" autocomplete="email" maxlength="200">
+            @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+              <mat-error>Informe um e-mail válido.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Senha</mat-label>
+            <input matInput type="password" formControlName="password" name="ihub-setup-password" autocomplete="new-password" minlength="6" maxlength="128" required>
+            <mat-hint>Use ao menos 6 caracteres.</mat-hint>
+            @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
+              <mat-error>A senha deve possuir no mínimo 6 caracteres.</mat-error>
+            }
+            @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+              <mat-error>Informe uma senha.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Token de configuração</mat-label>
+            <input matInput type="password" formControlName="setupToken" name="ihub-setup-token" autocomplete="off" minlength="32" maxlength="512" required>
+            <mat-hint>O token é fornecido pelo administrador da instalação.</mat-hint>
+            @if (form.controls.setupToken.hasError('required') && form.controls.setupToken.touched) {
+              <mat-error>Informe o token de configuração.</mat-error>
+            }
+            @if (form.controls.setupToken.hasError('minlength') && form.controls.setupToken.touched) {
+              <mat-error>O token de configuração é inválido.</mat-error>
+            }
+          </mat-form-field>
+
+          @if (error()) {
+            <div class="error-banner" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ error() }}</span>
+            </div>
+          }
+
+          <button mat-flat-button color="primary" class="submit-button" type="submit" [disabled]="form.invalid || loading()">
+            @if (loading()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              <span>Criar administrador</span>
+            }
+          </button>
+        </form>
+      }
+
+      <button mat-button class="back-button" type="button" (click)="backToLogin()" [disabled]="loading()">
+        Voltar ao login
+      </button>
+    </mat-card-content>
+
+    <footer class="setup-footer">Integration Hub</footer>
+  </mat-card>
+</main>

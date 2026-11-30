@@ -1,11 +1,11 @@
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authInterceptor, SKIP_AUTH_REDIRECT } from './auth.interceptor';
+import { authInterceptor, SKIP_AUTH, SKIP_AUTH_REDIRECT } from './auth.interceptor';
 import { SessionService } from './session.service';
-import { HttpClient, HttpContext } from '@angular/common/http';
 
 describe('authInterceptor', () => {
   let http: HttpClient;
@@ -56,6 +56,31 @@ describe('authInterceptor', () => {
     expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-token');
     expect(request.request.headers.get('X-API-Key')).toBe('bad-key');
     request.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(session.token()).toBe('jwt-token');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not attach JWT or clear session for anonymous setup requests', () => {
+    session.save({ token: 'jwt-token', tokenType: 'Bearer', expiresIn: 3600, passwordChangeRequired: false }, 'dev', 'Development');
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    http.get('/api/setup/status?environment=dev', {
+      context: new HttpContext()
+        .set(SKIP_AUTH, true)
+        .set(SKIP_AUTH_REDIRECT, true),
+    }).subscribe({ error: () => undefined });
+    http.post('/api/setup/admin', { setupToken: 'setup-secret' }, {
+      context: new HttpContext()
+        .set(SKIP_AUTH, true)
+        .set(SKIP_AUTH_REDIRECT, true),
+    }).subscribe({ error: () => undefined });
+
+    const statusRequest = controller.expectOne('/api/setup/status?environment=dev');
+    const createRequest = controller.expectOne('/api/setup/admin');
+    expect(statusRequest.request.headers.has('Authorization')).toBe(false);
+    expect(createRequest.request.headers.has('Authorization')).toBe(false);
+    statusRequest.flush({}, { status: 401, statusText: 'Unauthorized' });
+    createRequest.flush({}, { status: 403, statusText: 'Forbidden' });
 
     expect(session.token()).toBe('jwt-token');
     expect(navigate).not.toHaveBeenCalled();
