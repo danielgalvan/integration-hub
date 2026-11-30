@@ -512,40 +512,82 @@ CORS_ALLOWED_ORIGINS
 
 ### Bootstrap do primeiro administrador
 
-O bootstrap cria um usuário ADMIN ativo somente quando está habilitado e a
-tabela `IH_USERS` do ambiente processado está vazia. A senha é codificada pelo
-`PasswordEncoder` da aplicação e o primeiro acesso exige a troca da senha.
-Quando já existe qualquer usuário, o bootstrap ignora aquele ambiente sem
-alterar usuários, permissões ou senhas.
+O bootstrap cria um usuário ADMIN ativo somente nos ambientes habilitados cuja
+tabela `IH_USERS` está vazia. A senha usa a mesma política aplicada à troca de
+senha: não pode estar vazia e deve possuir no mínimo seis caracteres. O valor
+é codificado pelo `PasswordEncoder` existente e o primeiro acesso exige a troca
+da senha. A senha é validada apenas quando a criação é necessária. Ambientes
+com usuários existentes são ignorados sem alterar usuários, permissões ou
+senhas.
 
-O recurso fica desabilitado por padrão. Configure os valores por variáveis de
-ambiente; não grave a senha inicial em arquivos versionados:
+O recurso fica desabilitado por padrão. As propriedades globais existentes
+continuam compatíveis:
 
 ``` text
-BOOTSTRAP_ADMIN_ENABLED=true
+BOOTSTRAP_ADMIN_ENABLED=false
 BOOTSTRAP_ADMIN_USERNAME=admin
 BOOTSTRAP_ADMIN_NAME=Administrador
 BOOTSTRAP_ADMIN_EMAIL=
-BOOTSTRAP_ADMIN_PASSWORD=<senha inicial fornecida pelo operador>
+BOOTSTRAP_ADMIN_PASSWORD=
 ```
 
-`BOOTSTRAP_ADMIN_PASSWORD` é obrigatória apenas quando o bootstrap está
-habilitado e o ambiente ainda não possui usuários. Username e nome também são
-validados nesse momento; e-mail é opcional. Senhas, hashes e valores de
-configuração não são escritos nos logs.
+Para uma instalação nova, forneça a senha fora dos arquivos versionados e
+habilite o bootstrap apenas nos ambientes que devem receber o administrador.
+Não há senha padrão. Username, nome e senha são validados quando um usuário
+precisa ser criado; e-mail é opcional.
 
-Com múltiplas conexões Oracle, cada ambiente configurado é verificado de forma
-independente usando o roteamento de datasource existente. A aplicação registra
-se o ambiente foi inicializado ou ignorado por já conter usuários. Se um
-ambiente falhar, os demais ainda são processados; ao final, a inicialização da
-aplicação falha com o total de ambientes com erro. Assim, uma falha não fica
-silenciosa. Ambientes já inicializados permanecem intactos e são ignorados na
-próxima tentativa.
+As configurações também podem ser definidas por ambiente em
+`integration-hub.bootstrap.admin.environments.<id>`, usando o mesmo identificador
+de `integration-hub.datasource.connections`. Exemplo com credenciais distintas
+e fallback campo a campo:
 
-Depois de criar o primeiro administrador em cada instalação necessária,
-desabilite o bootstrap com `BOOTSTRAP_ADMIN_ENABLED=false` e remova a senha
-inicial do ambiente de execução. O bootstrap não redefine senhas nem recupera
-acesso em instalações que já possuem usuários.
+``` yaml
+integration-hub:
+  bootstrap:
+    admin:
+      enabled: false
+      username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
+      name: ${BOOTSTRAP_ADMIN_NAME:Administrador}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+      environments:
+        development:
+          enabled: true
+          username: ${BOOTSTRAP_ADMIN_DEVELOPMENT_USERNAME:admin-development}
+          password: ${BOOTSTRAP_ADMIN_DEVELOPMENT_PASSWORD:}
+        cloud:
+          enabled: ${BOOTSTRAP_ADMIN_CLOUD_ENABLED:false}
+          username: ${BOOTSTRAP_ADMIN_CLOUD_USERNAME:admin-cloud}
+          password: ${BOOTSTRAP_ADMIN_CLOUD_PASSWORD:}
+```
+
+Os identificadores `development` e `cloud` são exemplos; use as chaves de
+conexão configuradas na aplicação. Propriedades específicas prevalecem sobre
+as globais. Quando uma propriedade específica é omitida, o valor global é
+usado. Um valor específico explicitamente vazio é mantido como vazio e não faz
+fallback — em particular, uma senha vazia causa erro se a criação for
+necessária. Uma habilitação específica `false` prevalece sobre a habilitação
+global `true`, e `true` por ambiente pode habilitar o bootstrap mesmo que a
+configuração global esteja desabilitada.
+
+No exemplo, as variáveis `BOOTSTRAP_ADMIN_DEVELOPMENT_*` são usadas porque o
+YAML as referencia explicitamente. Para outro ambiente, adicione a seção com a
+chave correspondente e os placeholders desejados. As variáveis globais
+`BOOTSTRAP_ADMIN_ENABLED`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_NAME`,
+`BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_PASSWORD` continuam suportadas.
+
+Ambientes desabilitados não consultam o banco. Os habilitados são processados
+independentemente pelo roteamento existente. Se uma conexão ou consulta falhar,
+os ambientes restantes ainda são processados e, ao final, a inicialização da
+aplicação falha. Logs e exceções incluem ambiente, etapa, categoria, tipos de
+erro e, quando disponível, SQLState/código do fornecedor; mensagens e causas
+brutas não são propagadas, para evitar exposição de credenciais, senhas, hashes
+ou tokens.
+
+Após inicializar cada ambiente necessário, defina o global como
+`BOOTSTRAP_ADMIN_ENABLED=false`, remova os segredos de bootstrap e retire
+eventuais overrides com `enabled: true`. O bootstrap não redefine senhas nem
+recupera acesso em instalações existentes.
 
 ------------------------------------------------------------------------
 
@@ -992,6 +1034,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Histórico de execuções com filtros e paginação
 ✓ Retenção automática do histórico (V2 2.10)
 ✓ Bootstrap da primeira instalação (V2 2.11)
+✓ Melhorias de segurança e configuração do bootstrap (V2 2.11.1)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais

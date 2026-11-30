@@ -1,5 +1,6 @@
 package br.com.integrationhub.user.service;
 
+import br.com.integrationhub.security.PasswordPolicy;
 import br.com.integrationhub.user.dto.UserCreateRequest;
 import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResponse;
@@ -190,6 +191,8 @@ public class UserService {
             Long userId,
             String newRawPassword
     ) {
+
+        PasswordPolicy.validateNewPassword(newRawPassword);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(

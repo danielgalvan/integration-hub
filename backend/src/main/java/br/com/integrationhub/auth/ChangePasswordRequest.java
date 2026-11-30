@@ -1,14 +1,14 @@
 package br.com.integrationhub.auth;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import br.com.integrationhub.security.PasswordPolicy;
+import br.com.integrationhub.security.validation.ValidPassword;
 
 public record ChangePasswordRequest(
 
-        @NotBlank(message = "Nova senha é obrigatória")
-        @Size(
-                min = 6,
-                message = "A nova senha deve possuir no mínimo 6 caracteres"
+        @ValidPassword(
+                requiredMessage = "Nova senha é obrigatória",
+                minimumLengthMessage = "A nova senha deve possuir no mínimo "
+                        + PasswordPolicy.MINIMUM_LENGTH + " caracteres"
         )
         String newPassword
 
