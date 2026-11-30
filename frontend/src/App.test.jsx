@@ -1,6 +1,5 @@
 
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -178,23 +177,12 @@ describe('App', () => {
     authStorage.getEnvironment.mockReturnValue(null)
     authStorage.getEnvironmentName.mockReturnValue(null)
     authStorage.isPasswordChangeRequired.mockReturnValue(false)
-    authStorage.saveAuth.mockImplementation(({ token }) => {
-      authStorage.getToken.mockReturnValue(token)
-    })
-    authStorage.clearAuth.mockImplementation(() => {
-      authStorage.getToken.mockReturnValue(null)
-    })
 
     authService.getAuthenticatedUser.mockResolvedValue({
       name: 'Administrador',
       role: 'A',
     })
   })
-
-  async function renderAuthenticatedApp(expectedText = 'Integrações protegidas') {
-    render(<App />)
-    await screen.findByText(expectedText)
-  }
 
   it('armazena sessão e libera a área administrativa após login', async () => {
     authService.login.mockResolvedValue({
@@ -229,12 +217,12 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('restaura o nome do ambiente salvo na sessão', async () => {
+  it('restaura o nome do ambiente salvo na sessão', () => {
     authStorage.getToken.mockReturnValue('jwt-token')
     authStorage.getEnvironment.mockReturnValue('cloud')
     authStorage.getEnvironmentName.mockReturnValue('Oracle Cloud')
 
-    await renderAuthenticatedApp()
+    render(<App />)
 
     expect(
       screen.getByText('Oracle Cloud'),
@@ -267,7 +255,7 @@ describe('App', () => {
     authStorage.isPasswordChangeRequired.mockReturnValue(true)
     authService.changePassword.mockResolvedValue()
 
-    await renderAuthenticatedApp('Alterar senha obrigatória')
+    render(<App />)
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -291,11 +279,11 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('abre usuários somente para administrador', async () => {
+  it('abre usuários somente para administrador', () => {
     authStorage.getToken.mockReturnValue('jwt-token')
     authStorage.getRole.mockReturnValue('A')
 
-    await renderAuthenticatedApp()
+    render(<App />)
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -311,7 +299,7 @@ describe('App', () => {
   it('remove a sessão ao receber evento de não autorizado', async () => {
     authStorage.getToken.mockReturnValue('jwt-token')
 
-    await renderAuthenticatedApp()
+    render(<App />)
 
     window.dispatchEvent(
       new Event('ihub:unauthorized'),
@@ -345,52 +333,12 @@ describe('App', () => {
     )
   })
 
-  it('mantém as telas protegidas bloqueadas até validar o token', async () => {
-    authStorage.getToken.mockReturnValue('jwt-token')
-    let resolveValidation
-    authService.getAuthenticatedUser.mockReturnValue(
-      new Promise((resolve) => {
-        resolveValidation = resolve
-      }),
-    )
-
-    render(<App />)
-
-    expect(screen.getByRole('status')).toHaveTextContent('Verificando sessão')
-    expect(screen.queryByText('Integrações protegidas')).not.toBeInTheDocument()
-
-    await act(async () => {
-      resolveValidation({ name: 'Daniel Galvan', role: 'A' })
-    })
-
-    expect(await screen.findByText('Integrações protegidas')).toBeInTheDocument()
-  })
-
-  it('mantém a sessão bloqueada quando o servidor falha e permite tentar novamente', async () => {
-    authStorage.getToken.mockReturnValue('jwt-token')
-    authService.getAuthenticatedUser
-      .mockRejectedValueOnce(new Error('Servidor indisponível'))
-      .mockResolvedValueOnce({ name: 'Daniel Galvan', role: 'A' })
-
-    render(<App />)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível validar sua sessão',
-    )
-    expect(screen.queryByText('Integrações protegidas')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
-
-    expect(await screen.findByText('Integrações protegidas')).toBeInTheDocument()
-    expect(authService.getAuthenticatedUser).toHaveBeenCalledTimes(2)
-  })
-
   describe('Histórico de execuções', () => {
-    it('exibe o menu de histórico para administrador', async () => {
+    it('exibe o menu de histórico para administrador', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       expect(
         screen.getByRole('button', {
@@ -399,11 +347,11 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
 
-    it('abre a página de histórico ao clicar no menu', async () => {
+    it('abre a página de histórico ao clicar no menu', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -424,11 +372,11 @@ describe('App', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('retorna do histórico para integrações', async () => {
+    it('retorna do histórico para integrações', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -455,11 +403,11 @@ describe('App', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('permite navegar do histórico para usuários', async () => {
+    it('permite navegar do histórico para usuários', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -482,11 +430,11 @@ describe('App', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('preserva a navegação de integrações para endpoints', async () => {
+    it('preserva a navegação de integrações para endpoints', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -519,11 +467,11 @@ describe('App', () => {
 
     it.each(['C', 'U', null])(
       'não permite acessar o histórico para o perfil %s',
-      async (role) => {
+      (role) => {
         authStorage.getToken.mockReturnValue('jwt-token')
         authStorage.getRole.mockReturnValue(role)
 
-        await renderAuthenticatedApp()
+        render(<App />)
 
         expect(
           screen.queryByRole('button', {
@@ -545,7 +493,7 @@ describe('App', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -580,11 +528,11 @@ describe('App', () => {
   })
 
   describe('Cabeçalho dinâmico', () => {
-    it('exibe Integrações como título inicial', async () => {
+    it('exibe Integrações como título inicial', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       expect(
         screen.getByRole('heading', {
@@ -594,11 +542,11 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
 
-    it('altera o título ao abrir os endpoints', async () => {
+    it('altera o título ao abrir os endpoints', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -627,11 +575,11 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
 
-    it('altera o título ao abrir o histórico de execuções', async () => {
+    it('altera o título ao abrir o histórico de execuções', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -654,11 +602,11 @@ describe('App', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('altera o título ao abrir usuários', async () => {
+    it('altera o título ao abrir usuários', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       fireEvent.click(
         screen.getByRole('button', {
@@ -674,11 +622,11 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
 
-    it('atualiza o título ao navegar entre páginas', async () => {
+    it('atualiza o título ao navegar entre páginas', () => {
       authStorage.getToken.mockReturnValue('jwt-token')
       authStorage.getRole.mockReturnValue('A')
 
-      await renderAuthenticatedApp()
+      render(<App />)
 
       const expectTitle = (title) => {
         expect(

@@ -6,14 +6,10 @@ import {
 const API_URL = ''
 
 export async function apiFetch(path, options = {}) {
-  const {
-    skipUnauthorizedRedirect = false,
-    ...fetchOptions
-  } = options
   const token = getToken()
 
   const headers = {
-    ...(fetchOptions.headers || {}),
+    ...(options.headers || {}),
   }
 
   if (token) {
@@ -21,11 +17,11 @@ export async function apiFetch(path, options = {}) {
   }
 
   const response = await fetch(`${API_URL}${path}`, {
-    ...fetchOptions,
+    ...options,
     headers,
   })
 
-  if (response.status === 401 && !skipUnauthorizedRedirect) {
+  if (response.status === 401) {
     clearAuth()
 
     window.dispatchEvent(
