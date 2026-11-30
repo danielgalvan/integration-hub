@@ -815,6 +815,21 @@ class UserServiceTest {
     }
 
     @Test
+    void deveRejeitarSenhaForaDaPoliticaAntesDeAcessarRepositorio() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.changePassword(1L, "12345")
+        );
+
+        assertEquals(
+                "A nova senha deve possuir no mínimo 6 caracteres",
+                exception.getMessage()
+        );
+        verify(userRepository, never()).findById(1L);
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
     void deveResetarSenhaEExigirNovaTroca() {
 
         User user = createUser(

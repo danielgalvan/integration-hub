@@ -486,4 +486,37 @@ class AuthControllerTest {
                         status().isBadRequest()
                 );
     }
+
+    @Test
+    void deveAceitarNovaSenhaNoLimiteMinimoDaPolitica()
+            throws Exception {
+
+        when(jwtService.isTokenValid("token-valido"))
+                .thenReturn(true);
+
+        when(jwtService.getUsername("token-valido"))
+                .thenReturn("admin");
+
+        when(jwtService.getRole("token-valido"))
+                .thenReturn("A");
+
+        mockMvc.perform(
+                        put("/api/auth/password")
+                                .header(
+                                        "Authorization",
+                                        "Bearer token-valido"
+                                )
+                                .contentType(
+                                        MediaType.APPLICATION_JSON
+                                )
+                                .content("""
+                                        {
+                                          "newPassword": "123456"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isNoContent());
+
+        verify(authService).changePassword("admin", "123456");
+    }
 }

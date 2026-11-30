@@ -31,3 +31,19 @@ integration-hub:
       name: ${BOOTSTRAP_ADMIN_NAME:Administrador}
       email: ${BOOTSTRAP_ADMIN_EMAIL:}
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+
+      # Overrides opcionais. As chaves devem corresponder a
+      # integration-hub.datasource.connections.
+      # Omita um campo para herdar o valor global. Um valor vazio explícito
+      # substitui o global, inclusive para password.
+      # environments:
+      #   development:
+      #     enabled: true
+      #     username: ${BOOTSTRAP_ADMIN_DEVELOPMENT_USERNAME:admin-development}
+      #     name: ${BOOTSTRAP_ADMIN_DEVELOPMENT_NAME:Administrador Local}
+      #     email: ${BOOTSTRAP_ADMIN_DEVELOPMENT_EMAIL:}
+      #     password: ${BOOTSTRAP_ADMIN_DEVELOPMENT_PASSWORD:}
+      #   cloud:
+      #     enabled: ${BOOTSTRAP_ADMIN_CLOUD_ENABLED:false}
+      #     username: ${BOOTSTRAP_ADMIN_CLOUD_USERNAME:admin-cloud}
+      #     password: ${BOOTSTRAP_ADMIN_CLOUD_PASSWORD:}
