@@ -7,6 +7,7 @@
           <mat-form-field appearance="outline"><mat-label>Perfil</mat-label><mat-select formControlName="type"><mat-option value="A">Administrador</mat-option><mat-option value="C">Criador</mat-option><mat-option value="U">Consumidor</mat-option></mat-select></mat-form-field>
           @if (user) { <mat-form-field appearance="outline"><mat-label>Status</mat-label><mat-select formControlName="status"><mat-option value="A">Ativo</mat-option><mat-option value="I">Inativo</mat-option></mat-select></mat-form-field> }
         </div>
+        @if (lastAdmin) { <section class="info" role="note"><mat-icon>admin_panel_settings</mat-icon><div><strong>Último administrador ativo</strong><p>O ambiente deve manter pelo menos um administrador ativo. Você ainda pode editar os demais dados e redefinir a senha.</p></div></section> }
         @if (!user) { <section class="info"><mat-icon>info</mat-icon><div><strong>Senha temporária</strong><p>O sistema gera uma senha após o cadastro. No primeiro acesso, o usuário deverá alterá-la.</p></div></section> }
         @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
         <div class="actions"><button mat-button type="button" [disabled]="saving" (click)="cancel.emit()">Cancelar</button><button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving"><mat-icon>{{ user ? 'save' : 'person_add' }}</mat-icon>{{ saving ? 'Salvando…' : user ? 'Salvar alterações' : 'Criar usuário' }}</button></div>

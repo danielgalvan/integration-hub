@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { User } from '../models/user.models';
 import { ConfirmationService } from '../../../shared/dialogs/confirmation.service';
@@ -113,6 +113,97 @@ describe('UsersComponent', () => {
       }),
     );
     expect(component.formOpen()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('identifica somente administradores ativos e impede excluir o último', () => {
+    const inactiveAdmin: User = { ...user, id: 4, username: 'admin-inativo', status: 'I', type: 'A' };
+    const activeAdmin: User = { ...user, id: 5, username: 'admin-ativo', status: 'A', type: 'A' };
+    const api = {
+      users: vi.fn(() => of([inactiveAdmin, activeAdmin])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => of(user)),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => of(void 0)),
+    };
+    const confirmation = { confirm: vi.fn(() => of(true)) };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: confirmation },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.lastActiveAdministratorId()).toBe(5);
+    component.removeUser(activeAdmin);
+    expect(confirmation.confirm).not.toHaveBeenCalled();
+    expect(api.deleteUser).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('recarrega a lista e mantém a mensagem ao receber conflito na atualização', () => {
+    const conflictMessage = 'O ambiente deve possuir pelo menos um administrador ativo.';
+    const api = {
+      users: vi.fn().mockReturnValueOnce(of([user])).mockReturnValueOnce(of([user])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => throwError(() => ({ status: 409, error: { message: conflictMessage } }))),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => of(void 0)),
+    };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn(() => of(false)) } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    const component = fixture.componentInstance;
+    component.editUser(user);
+    component.save({ name: 'Alterado' });
+
+    expect(api.users).toHaveBeenCalledTimes(2);
+    expect(component.items()).toEqual([user]);
+    expect(component.formError()).toBe(conflictMessage);
+    expect(component.formOpen()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('recarrega a lista e mostra conflito ao excluir usuário', () => {
+    const conflictMessage = 'O ambiente deve possuir pelo menos um administrador ativo.';
+    const api = {
+      users: vi.fn().mockReturnValueOnce(of([user])).mockReturnValueOnce(of([user])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => of(user)),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => throwError(() => ({ status: 409, error: { message: conflictMessage } }))),
+    };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn(() => of(true)) } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    fixture.componentInstance.removeUser(user);
+
+    expect(api.users).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.items()).toEqual([user]);
+    expect(fixture.componentInstance.error()).toBe(conflictMessage);
     fixture.destroy();
   });
 });

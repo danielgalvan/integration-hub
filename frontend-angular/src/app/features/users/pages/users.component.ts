@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -33,12 +33,20 @@ export class UsersComponent {
   readonly selected = signal<User | null>(null);
   readonly error = signal('');
   readonly formError = signal('');
+  readonly lastActiveAdministratorId = computed(() => {
+    const activeAdministrators = this.items().filter(user => user.status === 'A' && user.type === 'A');
+    return activeAdministrators.length === 1 ? activeAdministrators[0].id : null;
+  });
+  readonly selectedIsLastAdministrator = computed(() => {
+    const selected = this.selected();
+    return selected !== null && this.lastActiveAdministratorId() === selected.id;
+  });
 
   constructor() { this.load(); }
 
-  load(): void {
+  load(preserveError = false): void {
     this.loading.set(true);
-    this.error.set('');
+    if (!preserveError) this.error.set('');
     this.api.users().subscribe({
       next: users => { this.items.set(users); this.loading.set(false); },
       error: error => { this.error.set(this.message(error, 'Não foi possível carregar os usuários.')); this.loading.set(false); },
@@ -65,7 +73,11 @@ export class UsersComponent {
         this.snack.open('Usuário salvo com sucesso.', 'Fechar', { duration: 2200 });
         this.load();
       },
-      error: error => { this.saving.set(false); this.formError.set(this.message(error, 'Não foi possível salvar o usuário.')); },
+      error: error => {
+        this.saving.set(false);
+        this.formError.set(this.message(error, 'Não foi possível salvar o usuário.'));
+        if (error.status === 409) this.load(true);
+      },
     });
   }
 
@@ -85,6 +97,8 @@ export class UsersComponent {
   }
 
   removeUser(user: User): void {
+    if (this.lastActiveAdministratorId() === user.id) return;
+
     this.confirmation.confirm({
       title: 'Excluir usuário?',
       message: `O usuário “${user.username}” será removido permanentemente. Essa ação não pode ser desfeita.`,
@@ -94,7 +108,10 @@ export class UsersComponent {
       if (!confirmed) return;
       this.api.deleteUser(user.id).subscribe({
         next: () => { this.snack.open('Usuário excluído.', 'Fechar', { duration: 1800 }); this.load(); },
-        error: error => this.error.set(this.message(error, 'Não foi possível excluir o usuário.')),
+        error: error => {
+          this.error.set(this.message(error, 'Não foi possível excluir o usuário.'));
+          if (error.status === 409) this.load(true);
+        },
       });
     });
   }

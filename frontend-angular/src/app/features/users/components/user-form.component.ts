@@ -21,6 +21,7 @@ export class UserFormComponent implements OnChanges {
   @Input() user: User | null = null;
   @Input() saving = false;
   @Input() error = '';
+  @Input() lastAdmin = false;
   @Output() saved = new EventEmitter<Partial<User>>();
   @Output() cancel = new EventEmitter<void>();
   private readonly fb = inject(FormBuilder);
@@ -40,6 +41,7 @@ export class UserFormComponent implements OnChanges {
       type: this.user?.type || 'U',
       status: this.user?.status || 'A',
     });
+    this.updateProtectedControls();
   }
 
   submit(): void {
@@ -53,5 +55,12 @@ export class UserFormComponent implements OnChanges {
     };
     if (this.user) payload.status = value.status;
     this.saved.emit(payload);
+  }
+
+  private updateProtectedControls(): void {
+    for (const control of [this.form.controls.type, this.form.controls.status]) {
+      if (this.lastAdmin) control.disable({ emitEvent: false });
+      else control.enable({ emitEvent: false });
+    }
   }
 }
