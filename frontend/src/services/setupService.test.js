@@ -53,6 +53,7 @@ describe('setupService', () => {
       name: 'Administrador',
       email: '',
       password: 'senha-secreta',
+      confirmPassword: 'não deve ser enviado',
       setupToken: 'token-secreto',
       type: 'U',
       status: 'I',
@@ -88,5 +89,29 @@ describe('setupService', () => {
     })).rejects.toThrow('Configuração inicial não autorizada')
 
     expect(fetch.mock.calls[0][0]).toBe('/api/setup/admin')
+  })
+
+  it('preserva o status HTTP do conflito para a tela de setup', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
+      { message: 'A configuração inicial já foi concluída.' },
+      { ok: false, status: 409 },
+    )))
+
+    await expect(createInitialAdmin({ environment: 'tenant-a' }))
+      .rejects.toMatchObject({
+        message: 'A configuração inicial já foi concluída.',
+        status: 409,
+      })
+  })
+
+  it('preserva status HTTP mesmo sem uma resposta JSON válida', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: vi.fn().mockRejectedValue(new Error('invalid JSON')),
+    }))
+
+    await expect(createInitialAdmin({ environment: 'tenant-a' }))
+      .rejects.toMatchObject({ status: 500 })
   })
 })

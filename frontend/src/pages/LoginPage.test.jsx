@@ -186,6 +186,19 @@ describe('LoginPage', () => {
     })).not.toBeInTheDocument()
   })
 
+  it('exibe conflito de setup ao retornar ao login e consulta novamente a disponibilidade', async () => {
+    const message = 'A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.'
+
+    await renderLoadedLogin(vi.fn(), {
+      initialEnvironment: 'cloud',
+      onOpenSetup: vi.fn(),
+      setupMessage: message,
+    })
+
+    expect(screen.getByText(message)).toBeInTheDocument()
+    expect(setupService.getSetupStatus).toHaveBeenCalledWith('cloud')
+  })
+
   it('ignora uma resposta antiga quando o ambiente muda durante a consulta', async () => {
     let resolveDevelopment
     setupService.getSetupStatus.mockImplementation((environment) => {

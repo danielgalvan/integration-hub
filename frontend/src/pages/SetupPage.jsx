@@ -1,11 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   createInitialAdmin,
   getSetupStatus,
 } from '../services/setupService'
 import './LoginPage.css'
 
-function SetupPage({ environment, onBack, onSuccess }) {
+const SETUP_CONFLICT_MESSAGE =
+  'A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.'
+
+function VisibilityIcon({ visible }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {visible && <path d="m4 4 16 16" />}
+    </svg>
+  )
+}
+
+function submissionErrorMessage(error) {
+  if (error?.status === 400) {
+    return error.message || 'Confira os dados informados e tente novamente.'
+  }
+  if (error?.status === 403) {
+    return 'A configuração inicial não foi autorizada. Verifique o token configurado.'
+  }
+  return 'Não foi possível concluir a configuração inicial. Tente novamente.'
+}
+
+function SetupPage({ environment, onBack, onSuccess, onConflict }) {
   const [statusCheck, setStatusCheck] = useState({
     environment: '',
     status: 'checking',
@@ -14,13 +45,45 @@ function SetupPage({ environment, onBack, onSuccess }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [setupToken, setSetupToken] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false)
+  const [setupTokenTouched, setSetupTokenTouched] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [statusCheckAttempt, setStatusCheckAttempt] = useState(0)
+  const mountedRef = useRef(false)
+  const submittingRef = useRef(false)
+  const previousEnvironmentRef = useRef(environment)
   const status = statusCheck.environment === environment
     ? statusCheck.status
     : 'checking'
+
+  const clearSensitiveFields = useCallback(() => {
+    setPassword('')
+    setConfirmPassword('')
+    setSetupToken('')
+    setShowPassword(false)
+    setShowConfirmPassword(false)
+    setConfirmPasswordTouched(false)
+    setSetupTokenTouched(false)
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (previousEnvironmentRef.current === environment) return
+    previousEnvironmentRef.current = environment
+    clearSensitiveFields()
+    setError('')
+  }, [environment, clearSensitiveFields])
 
   useEffect(() => {
     if (!environment) {
@@ -51,39 +114,62 @@ function SetupPage({ environment, onBack, onSuccess }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (status !== 'available' || loading) return
+    if (status !== 'available' || loading || submittingRef.current) return
 
     if (password.length < 6) {
       setError('A senha deve possuir no mínimo 6 caracteres.')
       return
     }
+    if (!confirmPassword) {
+      setConfirmPasswordTouched(true)
+      setError('Confirme sua senha.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setConfirmPasswordTouched(true)
+      setError('As senhas informadas não coincidem.')
+      return
+    }
+    if (setupToken.length < 32 || setupToken.length > 512) {
+      setSetupTokenTouched(true)
+      setError('O token de configuração deve possuir entre 32 e 512 caracteres.')
+      return
+    }
+
+    const submittedEnvironment = environment
+    submittingRef.current = true
 
     try {
       setLoading(true)
       setError('')
       await createInitialAdmin({
-        environment,
+        environment: submittedEnvironment,
         username: username.trim(),
         name: name.trim(),
         email: email.trim(),
         password,
         setupToken,
       })
+      if (!mountedRef.current) return
       clearSensitiveFields()
-      onSuccess(environment)
+      onSuccess(submittedEnvironment)
     } catch (requestError) {
-      setError(
-        requestError?.message
-          || 'Não foi possível concluir a configuração inicial.',
-      )
+      if (!mountedRef.current) return
+      if (requestError?.status === 409) {
+        clearSensitiveFields()
+        if (onConflict) {
+          onConflict(submittedEnvironment)
+        } else {
+          onBack(submittedEnvironment, SETUP_CONFLICT_MESSAGE)
+        }
+        return
+      }
+      if (submittedEnvironment !== environment) return
+      setError(submissionErrorMessage(requestError))
     } finally {
-      setLoading(false)
+      submittingRef.current = false
+      if (mountedRef.current) setLoading(false)
     }
-  }
-
-  function clearSensitiveFields() {
-    setPassword('')
-    setSetupToken('')
   }
 
   function handleBack() {
@@ -188,20 +274,74 @@ function SetupPage({ environment, onBack, onSuccess }) {
 
               <div className="login-page__field">
                 <label htmlFor="setup-password">Senha</label>
-                <input
-                  id="setup-password"
-                  name="ihub-setup-password"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={128}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  disabled={formDisabled}
-                />
+                <div className="setup-page__password-control">
+                  <input
+                    id="setup-password"
+                    name="ihub-setup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={6}
+                    maxLength={128}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    disabled={formDisabled}
+                    aria-describedby="setup-password-hint"
+                  />
+                  <button
+                    className="setup-page__visibility"
+                    type="button"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showPassword}
+                    aria-controls="setup-password"
+                    disabled={formDisabled}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                  >
+                    <VisibilityIcon visible={showPassword} />
+                  </button>
+                </div>
                 <small className="setup-page__hint">
+                  <span id="setup-password-hint">
                   Use ao menos 6 caracteres.
+                  </span>
+                </small>
+              </div>
+
+              <div className="login-page__field">
+                <label htmlFor="setup-confirm-password">Confirmar senha</label>
+                <div className="setup-page__password-control">
+                  <input
+                    id="setup-confirm-password"
+                    name="ihub-setup-confirm-password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={128}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    onBlur={() => setConfirmPasswordTouched(true)}
+                    required
+                    disabled={formDisabled}
+                    aria-invalid={confirmPasswordTouched && Boolean(confirmPassword) && password !== confirmPassword}
+                    aria-describedby="setup-confirm-password-hint"
+                  />
+                  <button
+                    className="setup-page__visibility"
+                    type="button"
+                    aria-label={showConfirmPassword ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+                    aria-pressed={showConfirmPassword}
+                    aria-controls="setup-confirm-password"
+                    disabled={formDisabled}
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  >
+                    <VisibilityIcon visible={showConfirmPassword} />
+                  </button>
+                </div>
+                <small id="setup-confirm-password-hint" className="setup-page__hint">
+                  {confirmPasswordTouched && !confirmPassword
+                    ? 'Confirme sua senha.'
+                    : confirmPasswordTouched && password !== confirmPassword
+                      ? 'As senhas informadas não coincidem.'
+                      : 'Repita a senha informada acima.'}
                 </small>
               </div>
 
@@ -212,15 +352,30 @@ function SetupPage({ environment, onBack, onSuccess }) {
                   name="ihub-setup-token"
                   type="password"
                   autoComplete="off"
+                  minLength={32}
                   maxLength={512}
                   value={setupToken}
                   onChange={(event) => setSetupToken(event.target.value)}
+                  onBlur={() => setSetupTokenTouched(true)}
                   required
                   disabled={formDisabled}
+                  aria-describedby="setup-token-hint"
                 />
                 <small className="setup-page__hint">
-                  Informe o token configurado pelo administrador da instalação.
+                  <span id="setup-token-hint">
+                    Informe o token configurado pelo administrador (32 a 512 caracteres).
+                  </span>
                 </small>
+                {setupTokenTouched && setupToken.length < 32 && (
+                  <small className="setup-page__field-error" role="alert">
+                    O token de configuração deve possuir no mínimo 32 caracteres.
+                  </small>
+                )}
+                {setupTokenTouched && setupToken.length > 512 && (
+                  <small className="setup-page__field-error" role="alert">
+                    O token de configuração deve possuir no máximo 512 caracteres.
+                  </small>
+                )}
               </div>
 
               {error && (
@@ -230,7 +385,16 @@ function SetupPage({ environment, onBack, onSuccess }) {
               <button
                 className="login-page__button"
                 type="submit"
-                disabled={formDisabled || !username.trim() || !name.trim() || !password || !setupToken}
+                disabled={
+                  formDisabled
+                  || !username.trim()
+                  || !name.trim()
+                  || !password
+                  || !confirmPassword
+                  || password !== confirmPassword
+                  || setupToken.length < 32
+                  || setupToken.length > 512
+                }
               >
                 {loading ? 'Criando administrador...' : 'Criar administrador'}
               </button>

@@ -670,6 +670,16 @@ sempre um administrador ativo. A senha é armazenada pelo `PasswordEncoder` e
 não exige troca obrigatória no primeiro login. O fluxo não autentica o usuário
 automaticamente; ao concluir, retorna ao login com o ambiente escolhido.
 
+As telas React e Angular também pedem a confirmação da senha. Essa confirmação
+é validada apenas no navegador e nunca é enviada à API. Os campos de senha têm
+controles independentes para mostrar/ocultar o conteúdo; o token permanece
+oculto e é validado na interface entre 32 e 512 caracteres, sem alteração do
+valor informado. Se outra instância concluir o setup primeiro, o HTTP 409
+limpa os campos sensíveis, retorna ao login com o ambiente selecionado e
+consulta novamente a disponibilidade. O login e o setup usam títulos de página
+dinâmicos, como `Login | Integration Hub` e
+`Configuração inicial | Integration Hub`.
+
 O backend valida novamente configuração, token, ambiente e estado do banco no
 momento da criação. O token é comparado em tempo constante e não aparece em
 URL, logs ou resposta. O método transacional bloqueia `IH_USERS`, conta os
@@ -1137,6 +1147,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Melhorias de segurança e configuração do bootstrap (V2 2.11.1)
 ✓ Proteção do último administrador ativo (V2 2.12)
 ✓ Tela de setup da primeira instalação (V2 2.13)
+✓ Ajustes e equivalência da tela de setup (V2 2.13.1)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais

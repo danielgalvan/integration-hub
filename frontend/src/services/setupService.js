@@ -32,9 +32,11 @@ export async function createInitialAdmin(data) {
   })
 
   if (!response.ok) {
-    const error = await response.json().catch(() => null)
-    throw new Error(
-      error?.message || 'Não foi possível concluir a configuração inicial.',
+    const responseError = await response.json().catch(() => null)
+    const failure = new Error(
+      responseError?.message || 'Não foi possível concluir a configuração inicial.',
     )
+    failure.status = response.status
+    throw failure
   }
 }
