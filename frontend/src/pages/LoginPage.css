@@ -187,6 +187,57 @@
   line-height: 1.4;
 }
 
+.setup-page__password-control {
+  position: relative;
+  width: 100%;
+}
+
+.setup-page__password-control input {
+  padding-right: 50px;
+}
+
+.setup-page__visibility {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.setup-page__visibility:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #1d4ed8;
+}
+
+.setup-page__visibility:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 0.35);
+  outline-offset: 1px;
+}
+
+.setup-page__visibility:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.setup-page__visibility svg {
+  width: 19px;
+  height: 19px;
+}
+
+.setup-page__field-error {
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .setup-page__retry,
 .setup-page__back {
   border: 0;

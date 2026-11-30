@@ -35,6 +35,9 @@ const PAGE_TITLES = {
   users: 'Usuários',
 }
 
+const SETUP_CONFLICT_MESSAGE =
+  'A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.'
+
 function isSetupRoute() {
   return window.location.pathname.replace(/\/+$/, '') === '/setup'
 }
@@ -95,6 +98,14 @@ function App() {
     setSelectedIntegration,
   ] = useState(null)
 
+  const pageTitle = token
+    ? passwordChangeRequired
+      ? 'Alterar senha'
+      : PAGE_TITLES[currentPage] || PAGE_TITLES.integrations
+    : authRoute === 'setup'
+      ? 'Configuração inicial'
+      : 'Login'
+
   const clearSession = useCallback(() => {
     clearAuth()
 
@@ -141,6 +152,10 @@ function App() {
     window.addEventListener('popstate', syncAuthRoute)
     return () => window.removeEventListener('popstate', syncAuthRoute)
   }, [])
+
+  useEffect(() => {
+    document.title = `${pageTitle} | Integration Hub`
+  }, [pageTitle])
 
   useEffect(() => {
     if (!token || passwordChangeRequired) {
@@ -226,6 +241,10 @@ function App() {
     )
   }, [handleReturnToLogin])
 
+  const handleSetupConflict = useCallback((environment) => {
+    handleReturnToLogin(environment, SETUP_CONFLICT_MESSAGE)
+  }, [handleReturnToLogin])
+
   async function handleChangePassword(
     newPassword,
   ) {
@@ -278,6 +297,7 @@ function App() {
           environment={setupEnvironment}
           onBack={handleReturnToLogin}
           onSuccess={handleSetupSuccess}
+          onConflict={handleSetupConflict}
         />
       )
     }
@@ -302,10 +322,6 @@ function App() {
       />
     )
   }
-
-  const pageTitle =
-    PAGE_TITLES[currentPage] ||
-    PAGE_TITLES.integrations
 
   return (
     <div className="app">

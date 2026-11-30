@@ -61,11 +61,14 @@ vi.mock('./pages/LoginPage', () => ({
 }))
 
 vi.mock('./pages/SetupPage', () => ({
-  default: ({ environment, onBack, onSuccess }) => (
+  default: ({ environment, onBack, onSuccess, onConflict }) => (
     <section>
       <h1>Setup {environment}</h1>
       <button type="button" onClick={() => onSuccess(environment)}>
         Concluir setup
+      </button>
+      <button type="button" onClick={() => onConflict(environment)}>
+        Simular conflito do setup
       </button>
       <button type="button" onClick={() => onBack(environment)}>
         Voltar ao login
@@ -208,6 +211,7 @@ describe('App', () => {
 
   afterEach(() => {
     window.history.replaceState({}, '', '/')
+    document.title = 'Integration Hub'
   })
 
   it('armazena sessão e libera a área administrativa após login', async () => {
@@ -246,9 +250,12 @@ describe('App', () => {
   it('navega para setup e retorna ao login com o ambiente selecionado após sucesso', async () => {
     render(<App />)
 
+    expect(document.title).toBe('Login | Integration Hub')
+
     fireEvent.click(screen.getByRole('button', { name: 'Setup inicial' }))
     expect(await screen.findByRole('heading', { name: 'Setup development' }))
       .toBeInTheDocument()
+    expect(document.title).toBe('Configuração inicial | Integration Hub')
     expect(window.location.pathname).toBe('/setup')
     expect(window.location.search).toBe('?environment=development')
 
@@ -260,6 +267,22 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/')
     expect(window.location.search).toBe('?environment=development')
     expect(screen.getByText('development')).toBeInTheDocument()
+    expect(document.title).toBe('Login | Integration Hub')
+  })
+
+  it('retorna ao login com mensagem e ambiente preservado após conflito de setup', async () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Setup inicial' }))
+    await screen.findByRole('heading', { name: 'Setup development' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simular conflito do setup' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.',
+    )
+    expect(window.location.pathname).toBe('/')
+    expect(window.location.search).toBe('?environment=development')
+    expect(document.title).toBe('Login | Integration Hub')
   })
 
   it('abre setup em rota direta com ambiente selecionado na URL', () => {
@@ -269,6 +292,7 @@ describe('App', () => {
 
     expect(screen.getByRole('heading', { name: 'Setup cloud' }))
       .toBeInTheDocument()
+    expect(document.title).toBe('Configuração inicial | Integration Hub')
   })
 
   it('restaura o nome do ambiente salvo na sessão', () => {
@@ -689,6 +713,7 @@ describe('App', () => {
             name: title,
           }),
         ).toBeInTheDocument()
+        expect(document.title).toBe(`${title} | Integration Hub`)
       }
 
       expectTitle('Integrações')
