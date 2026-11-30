@@ -160,14 +160,22 @@ public class AdminUserBootstrap implements CommandLineRunner {
             validateRequiredConfiguration(environment, settings);
 
             stage = BootstrapStage.PERSISTENCE;
-            userService.create(
+            boolean created = userService.createFirstAdministrator(
                     settings.getUsername(),
                     settings.getName(),
                     settings.getEmail(),
                     settings.getPassword(),
-                    "A",
-                    "A"
+                    true
             );
+
+            if (!created) {
+                logger.info(
+                        "Bootstrap ignorado no ambiente '{}': outro processo "
+                                + "criou o primeiro usuário durante a inicialização.",
+                        environment
+                );
+                return;
+            }
 
             logger.info(
                     "Administrador inicial criado no ambiente '{}'.",

@@ -91,6 +91,48 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    /**
+     * Creates the first active administrator for an environment.
+     *
+     * The table lock and definitive count run in the same transaction as the
+     * insert, so startup bootstrap and the public setup flow cannot both win
+     * when multiple application instances initialize the same database.
+     */
+    @Transactional
+    public boolean createFirstAdministrator(
+            String username,
+            String name,
+            String email,
+            String rawPassword,
+            boolean requirePasswordChange
+    ) {
+        PasswordPolicy.validateNewPassword(rawPassword);
+        userRepository.lockUserManagement();
+
+        if (userRepository.count() > 0) {
+            return false;
+        }
+
+        validateUsername(username);
+        validateEmail(email);
+
+        User user = new User(
+                null,
+                username.trim(),
+                name.trim(),
+                normalizeEmail(email),
+                passwordEncoder.encode(rawPassword),
+                "A",
+                "A",
+                requirePasswordChange ? "S" : "N",
+                null,
+                null
+        );
+
+        userRepository.save(user);
+        return true;
+    }
+
     /*
      * Utilizado pelo CRUD administrativo.
      *

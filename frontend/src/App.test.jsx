@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -35,20 +36,41 @@ vi.mock('./services/authService', () => authService)
 vi.mock('./utils/authStorage', () => authStorage)
 
 vi.mock('./pages/LoginPage', () => ({
-  default: ({ onLogin }) => (
-    <button
-      type="button"
-      onClick={() =>
-        onLogin({
-          username: 'admin',
-          password: 'senha',
-          environment: 'development',
-          environmentName: 'Desenvolvimento Local',
-        })
-      }
-    >
-      Fazer login
-    </button>
+  default: ({ onLogin, onOpenSetup, initialEnvironment, setupMessage }) => (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          onLogin({
+            username: 'admin',
+            password: 'senha',
+            environment: 'development',
+            environmentName: 'Desenvolvimento Local',
+          })
+        }
+      >
+        Fazer login
+      </button>
+      <button type="button" onClick={() => onOpenSetup?.('development')}>
+        Setup inicial
+      </button>
+      <span>{initialEnvironment}</span>
+      {setupMessage && <p role="status">{setupMessage}</p>}
+    </div>
+  ),
+}))
+
+vi.mock('./pages/SetupPage', () => ({
+  default: ({ environment, onBack, onSuccess }) => (
+    <section>
+      <h1>Setup {environment}</h1>
+      <button type="button" onClick={() => onSuccess(environment)}>
+        Concluir setup
+      </button>
+      <button type="button" onClick={() => onBack(environment)}>
+        Voltar ao login
+      </button>
+    </section>
   ),
 }))
 
@@ -184,6 +206,10 @@ describe('App', () => {
     })
   })
 
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+  })
+
   it('armazena sessão e libera a área administrativa após login', async () => {
     authService.login.mockResolvedValue({
       token: 'header.eyJyb2xlIjoiQSJ9.signature',
@@ -215,6 +241,34 @@ describe('App', () => {
     expect(
       screen.getByText('Desenvolvimento Local'),
     ).toBeInTheDocument()
+  })
+
+  it('navega para setup e retorna ao login com o ambiente selecionado após sucesso', async () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Setup inicial' }))
+    expect(await screen.findByRole('heading', { name: 'Setup development' }))
+      .toBeInTheDocument()
+    expect(window.location.pathname).toBe('/setup')
+    expect(window.location.search).toBe('?environment=development')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir setup' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Administrador criado. Agora você já pode entrar com as credenciais definidas.',
+    )
+    expect(window.location.pathname).toBe('/')
+    expect(window.location.search).toBe('?environment=development')
+    expect(screen.getByText('development')).toBeInTheDocument()
+  })
+
+  it('abre setup em rota direta com ambiente selecionado na URL', () => {
+    window.history.replaceState({}, '', '/setup?environment=cloud')
+
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Setup cloud' }))
+      .toBeInTheDocument()
   })
 
   it('restaura o nome do ambiente salvo na sessão', () => {

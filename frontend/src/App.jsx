@@ -11,6 +11,7 @@ import EndpointsPage from './pages/EndpointsPage'
 import ExecutionsPage from './pages/ExecutionsPage'
 import IntegrationsPage from './pages/IntegrationsPage'
 import LoginPage from './pages/LoginPage'
+import SetupPage from './pages/SetupPage'
 import UsersPage from './pages/UsersPage'
 import {
   changePassword,
@@ -34,6 +35,23 @@ const PAGE_TITLES = {
   users: 'Usuários',
 }
 
+function isSetupRoute() {
+  return window.location.pathname.replace(/\/+$/, '') === '/setup'
+}
+
+function selectedEnvironmentFromLocation() {
+  return new URLSearchParams(window.location.search).get('environment') || ''
+}
+
+function initialAuthRoute() {
+  const environment = selectedEnvironmentFromLocation()
+  if (isSetupRoute() && !environment) {
+    window.history.replaceState({}, '', '/')
+    return 'login'
+  }
+  return isSetupRoute() ? 'setup' : 'login'
+}
+
 function App() {
   const [token, setToken] = useState(
     () => getToken(),
@@ -51,6 +69,14 @@ function App() {
   )
 
   const [user, setUser] = useState(null)
+  const [authRoute, setAuthRoute] = useState(initialAuthRoute)
+  const [setupEnvironment, setSetupEnvironment] = useState(
+    selectedEnvironmentFromLocation,
+  )
+  const [loginEnvironment, setLoginEnvironment] = useState(
+    selectedEnvironmentFromLocation,
+  )
+  const [setupMessage, setSetupMessage] = useState('')
 
   const [
     passwordChangeRequired,
@@ -100,6 +126,21 @@ function App() {
       )
     }
   }, [clearSession])
+
+  useEffect(() => {
+    function syncAuthRoute() {
+      const environmentFromUrl = selectedEnvironmentFromLocation()
+      setSetupEnvironment(environmentFromUrl)
+      setLoginEnvironment(environmentFromUrl)
+      setAuthRoute(
+        isSetupRoute() && environmentFromUrl ? 'setup' : 'login',
+      )
+      setSetupMessage('')
+    }
+
+    window.addEventListener('popstate', syncAuthRoute)
+    return () => window.removeEventListener('popstate', syncAuthRoute)
+  }, [])
 
   useEffect(() => {
     if (!token || passwordChangeRequired) {
@@ -156,7 +197,34 @@ function App() {
     setUser(null)
     setSelectedIntegration(null)
     setCurrentPage('integrations')
+    setAuthRoute('login')
+    setSetupMessage('')
   }
+
+  const handleOpenSetup = useCallback((environment) => {
+    const path = `/setup?environment=${encodeURIComponent(environment)}`
+    window.history.pushState({}, '', path)
+    setSetupEnvironment(environment)
+    setAuthRoute('setup')
+    setSetupMessage('')
+  }, [])
+
+  const handleReturnToLogin = useCallback((environment, message = '') => {
+    const path = environment
+      ? `/?environment=${encodeURIComponent(environment)}`
+      : '/'
+    window.history.pushState({}, '', path)
+    setLoginEnvironment(environment || '')
+    setAuthRoute('login')
+    setSetupMessage(message)
+  }, [])
+
+  const handleSetupSuccess = useCallback((environment) => {
+    handleReturnToLogin(
+      environment,
+      'Administrador criado. Agora você já pode entrar com as credenciais definidas.',
+    )
+  }, [handleReturnToLogin])
 
   async function handleChangePassword(
     newPassword,
@@ -204,9 +272,22 @@ function App() {
   }
 
   if (!token) {
+    if (authRoute === 'setup') {
+      return (
+        <SetupPage
+          environment={setupEnvironment}
+          onBack={handleReturnToLogin}
+          onSuccess={handleSetupSuccess}
+        />
+      )
+    }
+
     return (
       <LoginPage
         onLogin={handleLogin}
+        onOpenSetup={handleOpenSetup}
+        initialEnvironment={loginEnvironment}
+        setupMessage={setupMessage}
       />
     )
   }
