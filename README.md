@@ -289,7 +289,7 @@ transação do ambiente escolhido pelo JWT:
 
 As rotas `PUT /api/users/{id}` e `DELETE /api/users/{id}` retornam `409 Conflict`
 com uma mensagem de negócio quando a operação deixaria o ambiente sem
-administrador ativo. React e Angular antecipam a restrição na tela de usuários,
+administrador ativo. A interface React antecipa a restrição na tela de usuários,
 mas a validação do backend é a proteção definitiva. A lista usada pelo React é
 a resposta completa de `GET /api/users`, sem paginação local para essa regra.
 
@@ -303,7 +303,7 @@ datasource selecionado pelo contexto do JWT, isolando ambientes. Não é necess�
 migração ou alteração de schema.
 
 Os testes automatizados verificam as regras de serviço, consulta parametrizada,
-resposta HTTP de conflito e restrições dos dois frontends. A suíte não executa
+resposta HTTP de conflito e restrições do frontend React. A suíte não executa
 testes concorrentes em Oracle real. Para comprovar a coordenação entre instâncias,
 use um ambiente Oracle isolado com dois administradores ativos e envie, quase ao
 mesmo tempo e por duas instâncias ou sessões, operações para excluir ou inativar

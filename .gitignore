@@ -70,6 +70,9 @@ frontend/dist/
 frontend/dist-ssr/
 frontend/.vite/
 
+# Frontend Angular é versionado somente na branch angular.
+/frontend-angular/
+
 # Environment
 frontend/.env
 frontend/.env.local
