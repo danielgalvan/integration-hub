@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginPage from './LoginPage'
 
@@ -6,15 +6,20 @@ const environmentService = vi.hoisted(() => ({
   getEnvironments: vi.fn(),
 }))
 
+const setupService = vi.hoisted(() => ({
+  getSetupStatus: vi.fn(),
+}))
+
 vi.mock('../services/environmentService', () => environmentService)
+vi.mock('../services/setupService', () => setupService)
 
 const environments = [
   { id: 'development', name: 'Desenvolvimento Local' },
   { id: 'cloud', name: 'Oracle Cloud' },
 ]
 
-async function renderLoadedLogin(onLogin = vi.fn()) {
-  render(<LoginPage onLogin={onLogin} />)
+async function renderLoadedLogin(onLogin = vi.fn(), props = {}) {
+  render(<LoginPage onLogin={onLogin} {...props} />)
 
   await screen.findByRole('option', {
     name: 'Desenvolvimento Local',
@@ -27,6 +32,7 @@ describe('LoginPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     environmentService.getEnvironments.mockResolvedValue(environments)
+    setupService.getSetupStatus.mockResolvedValue(false)
   })
 
   it('carrega os ambientes e seleciona o primeiro automaticamente', async () => {
@@ -139,6 +145,70 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', {
       name: 'Entrar',
     })).toBeDisabled()
+  })
+
+  it('exibe a configuração inicial somente quando o backend a autoriza', async () => {
+    setupService.getSetupStatus.mockResolvedValue(true)
+    const onOpenSetup = vi.fn()
+
+    await renderLoadedLogin(vi.fn(), { onOpenSetup })
+
+    const setupButton = await screen.findByRole('button', {
+      name: 'Configurar primeiro administrador',
+    })
+    fireEvent.click(setupButton)
+
+    expect(onOpenSetup).toHaveBeenCalledWith('development')
+    expect(setupService.getSetupStatus).toHaveBeenCalledWith('development')
+  })
+
+  it('não exibe configuração quando a instalação já foi inicializada', async () => {
+    setupService.getSetupStatus.mockResolvedValue(false)
+
+    await renderLoadedLogin(vi.fn(), { onOpenSetup: vi.fn() })
+
+    await waitFor(() => expect(setupService.getSetupStatus).toHaveBeenCalled())
+    expect(screen.queryByRole('button', {
+      name: 'Configurar primeiro administrador',
+    })).not.toBeInTheDocument()
+  })
+
+  it('distingue falha de rede da indisponibilidade do setup', async () => {
+    setupService.getSetupStatus.mockRejectedValue(new Error('offline'))
+
+    await renderLoadedLogin(vi.fn(), { onOpenSetup: vi.fn() })
+
+    expect(await screen.findByText(
+      'Não foi possível verificar se a configuração inicial está disponível.',
+    )).toBeInTheDocument()
+    expect(screen.queryByRole('button', {
+      name: 'Configurar primeiro administrador',
+    })).not.toBeInTheDocument()
+  })
+
+  it('ignora uma resposta antiga quando o ambiente muda durante a consulta', async () => {
+    let resolveDevelopment
+    setupService.getSetupStatus.mockImplementation((environment) => {
+      if (environment === 'development') {
+        return new Promise((resolve) => {
+          resolveDevelopment = resolve
+        })
+      }
+      return Promise.resolve(false)
+    })
+
+    await renderLoadedLogin(vi.fn(), { onOpenSetup: vi.fn() })
+    fireEvent.change(screen.getByLabelText('Ambiente'), {
+      target: { value: 'cloud' },
+    })
+
+    await waitFor(() => expect(setupService.getSetupStatus)
+      .toHaveBeenCalledWith('cloud'))
+    await act(async () => resolveDevelopment(true))
+
+    await waitFor(() => expect(screen.queryByRole('button', {
+      name: 'Configurar primeiro administrador',
+    })).not.toBeInTheDocument())
   })
 })
 

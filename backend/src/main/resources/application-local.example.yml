@@ -47,3 +47,16 @@ integration-hub:
       #     enabled: ${BOOTSTRAP_ADMIN_CLOUD_ENABLED:false}
       #     username: ${BOOTSTRAP_ADMIN_CLOUD_USERNAME:admin-cloud}
       #     password: ${BOOTSTRAP_ADMIN_CLOUD_PASSWORD:}
+
+  # UI setup is separate from automatic bootstrap and is disabled by default.
+  # Generate a random token of at least 32 characters and provide it through
+  # an environment variable or another secret manager; never commit the value.
+  setup:
+    enabled: ${INITIAL_SETUP_ENABLED:false}
+    token: ${INITIAL_SETUP_TOKEN:}
+    # Optional per-datasource overrides. Omitted fields inherit the global
+    # value; an explicitly empty token disables token authorization there.
+    # environments:
+    #   tenant-a:
+    #     enabled: ${INITIAL_SETUP_TENANT_A_ENABLED:false}
+    #     token: ${INITIAL_SETUP_TENANT_A_TOKEN:}

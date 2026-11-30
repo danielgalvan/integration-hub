@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -57,9 +58,9 @@ class AdminUserBootstrapTest {
         ).run();
 
         verify(userService, never()).count();
-        verify(userService, never()).create(
+        verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
         assertNull(EnvironmentContext.get());
     }
@@ -82,13 +83,12 @@ class AdminUserBootstrapTest {
                 connections("local")
         ).run();
 
-        verify(userService).create(
+        verify(userService).createFirstAdministrator(
                 "admin-global",
                 "Administrador Global",
                 "global@example.test",
                 "senha-global-validada",
-                "A",
-                "A"
+                true
         );
         assertNull(EnvironmentContext.get());
     }
@@ -121,13 +121,12 @@ class AdminUserBootstrapTest {
                 connections("tenant-local")
         ).run();
 
-        verify(userService).create(
+        verify(userService).createFirstAdministrator(
                 "local-admin",
                 "Administrador Local",
                 "local@example.test",
                 "senha-local-validada",
-                "A",
-                "A"
+                true
         );
     }
 
@@ -153,9 +152,9 @@ class AdminUserBootstrapTest {
         ).run();
 
         verify(userService, never()).count();
-        verify(userService, never()).create(
+        verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
     }
 
@@ -181,13 +180,12 @@ class AdminUserBootstrapTest {
                 connections("cloud")
         ).run();
 
-        verify(userService).create(
+        verify(userService).createFirstAdministrator(
                 "admin-cloud",
                 "Administrador Global",
                 "global@example.test",
                 "senha-global-validada",
-                "A",
-                "A"
+                true
         );
     }
 
@@ -202,10 +200,10 @@ class AdminUserBootstrapTest {
                     invocation.getArgument(0),
                     invocation.getArgument(3)
             ));
-            return null;
-        }).when(userService).create(
+            return true;
+        }).when(userService).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
 
         BootstrapAdminProperties properties = globalProperties(false);
@@ -263,9 +261,9 @@ class AdminUserBootstrapTest {
                 "integration-hub.bootstrap.admin.environments.cloud.password"
         ));
         assertFalse(failure.contains("senha-global-validada"));
-        verify(userService, never()).create(
+        verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
     }
 
@@ -294,9 +292,9 @@ class AdminUserBootstrapTest {
         assertTrue(failure.contains("integration-hub.bootstrap.admin.password"));
         assertTrue(failure.contains("no mínimo 6 caracteres"));
         assertFalse(failure.contains("12345"));
-        verify(userService, never()).create(
+        verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
     }
 
@@ -324,9 +322,9 @@ class AdminUserBootstrapTest {
 
             assertTrue(exception.getSuppressed()[0].getMessage()
                     .contains("password"));
-            verify(userService, never()).create(
+            verify(userService, never()).createFirstAdministrator(
                     anyString(), anyString(), nullable(String.class),
-                    anyString(), anyString(), anyString()
+                    anyString(), anyBoolean()
             );
         }
     }
@@ -358,9 +356,9 @@ class AdminUserBootstrapTest {
 
             assertTrue(exception.getSuppressed()[0].getMessage()
                     .contains(identity[0].isBlank() ? ".username" : ".name"));
-            verify(userService, never()).create(
+            verify(userService, never()).createFirstAdministrator(
                     anyString(), anyString(), nullable(String.class),
-                    anyString(), anyString(), anyString()
+                    anyString(), anyBoolean()
             );
             assertNull(EnvironmentContext.get());
         }
@@ -404,9 +402,9 @@ class AdminUserBootstrapTest {
         ).run();
 
         verify(userService).count();
-        verify(userService, never()).create(
+        verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
-                anyString(), anyString(), anyString()
+                anyString(), anyBoolean()
         );
     }
 
@@ -430,9 +428,29 @@ class AdminUserBootstrapTest {
         bootstrap.run();
 
         verify(userService, times(2)).count();
-        verify(userService, times(1)).create(
-                "admin", "Administrador", "", "senha-valida", "A", "A"
+        verify(userService, times(1)).createFirstAdministrator(
+                "admin", "Administrador", "", "senha-valida", true
         );
+    }
+
+    @Test
+    void deveIgnorarCriacaoQuandoSetupConcorrenteGanhaAInicializacao() {
+        UserService userService = mock(UserService.class);
+        when(userService.count()).thenReturn(0L);
+        when(userService.createFirstAdministrator(
+                "admin", "Administrador", "", "senha-valida", true
+        )).thenReturn(false);
+
+        createBootstrap(
+                userService,
+                globalProperties(true),
+                connections("cloud")
+        ).run();
+
+        verify(userService).createFirstAdministrator(
+                "admin", "Administrador", "", "senha-valida", true
+        );
+        assertNull(EnvironmentContext.get());
     }
 
     @Test
@@ -543,8 +561,8 @@ class AdminUserBootstrapTest {
     void deveClassificarFalhaDePersistenciaSemPropagarCausaBruta() {
         UserService userService = mock(UserService.class);
         when(userService.count()).thenReturn(0L);
-        when(userService.create(
-                "admin", "Administrador", "", "senha-valida", "A", "A"
+        when(userService.createFirstAdministrator(
+                "admin", "Administrador", "", "senha-valida", true
         )).thenThrow(new DataIntegrityViolationException(
                 "sensitive-database-detail"
         ));
@@ -663,8 +681,8 @@ class AdminUserBootstrapTest {
 
         UserService failingUserService = mock(UserService.class);
         when(failingUserService.count()).thenReturn(0L);
-        when(failingUserService.create(
-                "admin", "Administrador", "", "senha-valida", "A", "A"
+        when(failingUserService.createFirstAdministrator(
+                "admin", "Administrador", "", "senha-valida", true
         )).thenThrow(new IllegalStateException("private-detail"));
         assertThrows(
                 IllegalStateException.class,

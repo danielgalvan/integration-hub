@@ -40,3 +40,7 @@ integration-hub:
       name: ${BOOTSTRAP_ADMIN_NAME:Administrador}
       email: ${BOOTSTRAP_ADMIN_EMAIL:}
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+
+  setup:
+    enabled: ${INITIAL_SETUP_ENABLED:false}
+    token: ${INITIAL_SETUP_TOKEN:}

@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -221,6 +223,89 @@ class UserServiceTest {
         assertEquals("A", result.type());
 
         verify(passwordEncoder).encode("admin");
+    }
+
+    @Test
+    void deveCriarPrimeiroAdministradorComTrocaDeSenhaConfiguravel() {
+        when(userRepository.count()).thenReturn(0L);
+        when(userRepository.existsByUsername("admin")).thenReturn(false);
+        when(userRepository.existsByEmail("admin@example.test")).thenReturn(false);
+        when(passwordEncoder.encode("senha-inicial")).thenReturn("$hash");
+
+        assertTrue(userService.createFirstAdministrator(
+                " admin ",
+                " Administrador ",
+                " admin@example.test ",
+                "senha-inicial",
+                false
+        ));
+
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(savedUser.capture());
+        assertEquals("A", savedUser.getValue().status());
+        assertEquals("A", savedUser.getValue().type());
+        assertEquals("N", savedUser.getValue().passwordChangeRequired());
+        assertEquals("$hash", savedUser.getValue().password());
+
+        var order = inOrder(userRepository);
+        order.verify(userRepository).lockUserManagement();
+        order.verify(userRepository).count();
+    }
+
+    @Test
+    void bootstrapPodeExigirTrocaDeSenhaNoPrimeiroAcesso() {
+        when(userRepository.count()).thenReturn(0L);
+        when(userRepository.existsByUsername("admin")).thenReturn(false);
+        when(userRepository.existsByEmail("admin@example.test")).thenReturn(false);
+        when(passwordEncoder.encode("senha-inicial")).thenReturn("$hash");
+
+        assertTrue(userService.createFirstAdministrator(
+                "admin", "Administrador", "admin@example.test", "senha-inicial", true
+        ));
+
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(savedUser.capture());
+        assertEquals("S", savedUser.getValue().passwordChangeRequired());
+    }
+
+    @Test
+    void naoCriaUmSegundoAdministradorInicial() {
+        when(userRepository.count()).thenReturn(1L);
+
+        assertFalse(userService.createFirstAdministrator(
+                "admin", "Administrador", null, "senha-inicial", false
+        ));
+
+        verify(userRepository).lockUserManagement();
+        verify(userRepository).count();
+        verify(userRepository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void validacaoDaSenhaOcorreAntesDoLockDeInicializacao() {
+        assertThrows(IllegalArgumentException.class, () ->
+                userService.createFirstAdministrator(
+                        "admin", "Administrador", null, "12345", false
+                )
+        );
+
+        verify(userRepository, never()).lockUserManagement();
+        verify(userRepository, never()).count();
+    }
+
+    @Test
+    void criacaoDoPrimeiroAdministradorETransacional() throws Exception {
+        assertTrue(UserService.class
+                .getMethod(
+                        "createFirstAdministrator",
+                        String.class,
+                        String.class,
+                        String.class,
+                        String.class,
+                        boolean.class
+                )
+                .isAnnotationPresent(Transactional.class));
     }
 
     @Test

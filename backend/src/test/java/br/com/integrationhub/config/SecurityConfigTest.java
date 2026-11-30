@@ -17,6 +17,8 @@ import br.com.integrationhub.integration.service.ExecutionQueryService;
 import br.com.integrationhub.integration.service.IntegrationCredentialService;
 import br.com.integrationhub.integration.service.IntegrationService;
 import br.com.integrationhub.security.JwtService;
+import br.com.integrationhub.setup.InitialSetupService;
+import br.com.integrationhub.setup.SetupController;
 import br.com.integrationhub.service.DatabaseHealthService;
 import br.com.integrationhub.user.controller.UserController;
 import br.com.integrationhub.user.service.UserService;
@@ -38,6 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,7 +52,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         HealthController.class,
         EnvironmentController.class,
         AuthController.class,
-        UserController.class
+        UserController.class,
+        SetupController.class
 })
 @Import(SecurityConfig.class)
 class SecurityConfigTest {
@@ -86,6 +90,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private InitialSetupService initialSetupService;
 
     @MockitoBean
     private ExecutionAuditService executionAuditService;
@@ -143,6 +150,60 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/api/environments"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void devePermitirConsultaDeDisponibilidadeDoSetupSemToken()
+            throws Exception {
+
+        when(initialSetupService.status("dev"))
+                .thenReturn(new br.com.integrationhub.setup.SetupStatusResponse(true));
+
+        mockMvc.perform(get("/api/setup/status")
+                        .param("environment", "dev"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
+
+    @Test
+    void devePermitirCriacaoDoAdministradorInicialSemTokenJwt()
+            throws Exception {
+
+        mockMvc.perform(post("/api/setup/admin")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "environment": "dev",
+                                  "username": "admin",
+                                  "name": "Administrador",
+                                  "email": "",
+                                  "password": "senha-inicial",
+                                  "setupToken": "token-de-configuracao",
+                                  "status": "I",
+                                  "type": "U"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(""));
+
+        org.mockito.Mockito.verify(initialSetupService).createAdministrator(
+                org.mockito.ArgumentMatchers.argThat(request ->
+                        request.environment().equals("dev")
+                                && request.username().equals("admin")
+                                && request.name().equals("Administrador")
+                                && request.password().equals("senha-inicial")
+                                && request.setupToken().equals("token-de-configuracao")
+                )
+        );
+    }
+
+    @Test
+    void naoDeveLiberarOutrasRotasDeSetupAnonimamente()
+            throws Exception {
+
+        mockMvc.perform(get("/api/setup/admin"))
+                .andExpect(status().isUnauthorized());
     }
 
     /*

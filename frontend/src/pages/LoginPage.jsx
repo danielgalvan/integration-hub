@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react'
 import { getEnvironments } from '../services/environmentService'
+import { getSetupStatus } from '../services/setupService'
 import './LoginPage.css'
 
-function LoginPage({ onLogin }) {
+function LoginPage({
+  onLogin,
+  onOpenSetup,
+  initialEnvironment = '',
+  setupMessage = '',
+}) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [environment, setEnvironment] = useState('')
+  const [environment, setEnvironment] = useState(initialEnvironment)
   const [environments, setEnvironments] = useState([])
   const [loadingEnvironments, setLoadingEnvironments] =
     useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [setupCheck, setSetupCheck] = useState({
+    environment: '',
+    status: 'idle',
+  })
 
   useEffect(() => {
     async function loadEnvironments() {
@@ -20,7 +30,11 @@ function LoginPage({ onLogin }) {
         setEnvironments(data)
 
         if (data.length > 0) {
-          setEnvironment(data[0].id)
+          setEnvironment((current) =>
+            data.some((item) => item.id === current)
+              ? current
+              : data[0].id,
+          )
         }
       } catch (err) {
         setError(
@@ -34,6 +48,33 @@ function LoginPage({ onLogin }) {
 
     loadEnvironments()
   }, [])
+
+  useEffect(() => {
+    if (!environment || loadingEnvironments) {
+      return undefined
+    }
+
+    let active = true
+
+    getSetupStatus(environment)
+      .then((available) => {
+        if (active) {
+          setSetupCheck({
+            environment,
+            status: available ? 'available' : 'unavailable',
+          })
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSetupCheck({ environment, status: 'error' })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [environment, loadingEnvironments])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -80,6 +121,11 @@ function LoginPage({ onLogin }) {
 
   const formDisabled =
     loading || loadingEnvironments
+  const setupAvailability = !environment || loadingEnvironments
+    ? 'idle'
+    : setupCheck.environment === environment
+      ? setupCheck.status
+      : 'checking'
 
   return (
     <div className="login-page">
@@ -163,9 +209,14 @@ function LoginPage({ onLogin }) {
                 id="environment"
                 name="environment"
                 value={environment}
-                onChange={(event) =>
-                  setEnvironment(event.target.value)
-                }
+                onChange={(event) => {
+                  const nextEnvironment = event.target.value
+                  setEnvironment(nextEnvironment)
+                  setSetupCheck({
+                    environment: nextEnvironment,
+                    status: 'checking',
+                  })
+                }}
                 disabled={formDisabled}
               >
                 {loadingEnvironments && (
@@ -213,6 +264,35 @@ function LoginPage({ onLogin }) {
                 : 'Entrar'}
             </button>
           </form>
+
+          {setupMessage && (
+            <div className="login-page__success" role="status">
+              {setupMessage}
+            </div>
+          )}
+
+          {setupAvailability === 'available' && onOpenSetup && (
+            <button
+              className="login-page__setup-link"
+              type="button"
+              onClick={() => onOpenSetup(environment)}
+            >
+              Configurar primeiro administrador
+            </button>
+          )}
+
+          {setupAvailability === 'checking' && (
+            <p className="login-page__setup-status" role="status">
+              Verificando configuração inicial...
+            </p>
+          )}
+
+          {setupAvailability === 'error' && (
+            <p className="login-page__setup-status" role="status">
+              Não foi possível verificar se a configuração inicial está disponível.
+            </p>
+          )}
+
         </div>
 
         <div className="login-page__footer">

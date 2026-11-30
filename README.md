@@ -55,7 +55,11 @@ Oracle
 
 O frontend utiliza URLs relativas (`/api/...`). Em desenvolvimento, o
 Vite encaminha `/api` para `http://localhost:8081`; em produção, o Nginx
-faz o encaminhamento para o backend.
+faz o encaminhamento para o backend. Como a aplicação tem rotas de tela no
+cliente, o bloco do Nginx que serve o React deve usar fallback para
+`index.html` em caminhos sem arquivo físico (por exemplo, `/setup`), mantendo
+`/api/**` encaminhado ao Spring Boot. Em um bloco `location /`, isso costuma
+ser feito com `try_files $uri $uri/ /index.html;`.
 
 ------------------------------------------------------------------------
 
@@ -600,6 +604,66 @@ Após inicializar cada ambiente necessário, defina o global como
 eventuais overrides com `enabled: true`. O bootstrap não redefine senhas nem
 recupera acesso em instalações existentes.
 
+### Tela de setup da primeira instalação — V2 2.13
+
+O setup pela interface é um fluxo separado do bootstrap automático. Ele fica
+desabilitado por padrão e só pode criar o primeiro usuário quando a configuração
+estiver explicitamente habilitada e um token forte estiver configurado. A tela
+não substitui nem habilita o bootstrap.
+
+Propriedades globais:
+
+``` text
+INITIAL_SETUP_ENABLED=false
+INITIAL_SETUP_TOKEN=
+```
+
+Configure `INITIAL_SETUP_ENABLED=true` e forneça `INITIAL_SETUP_TOKEN` por
+variável de ambiente ou gerenciador de segredos. Gere um valor aleatório com,
+no mínimo, 32 caracteres; por exemplo, no PowerShell:
+
+``` powershell
+[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+O token não tem valor padrão, não deve ser versionado e não deve ser enviado em
+URL. Tokens efetivos precisam ter entre 32 e 512 caracteres. Também é possível
+configurar `enabled` e `token` por conexão em
+`integration-hub.setup.environments.<id>`, usando a mesma chave definida em
+`integration-hub.datasource.connections`. Campo omitido herda o global; token
+explicitamente vazio não herda o token global. Uma ativação por ambiente pode
+substituir `enabled: false` global, e `enabled: false` por ambiente desativa o
+setup global naquele ambiente.
+
+O frontend consulta `GET /api/setup/status?environment=<id>` ao selecionar um
+ambiente. A resposta contém somente `available`; uma falha nessa consulta é
+mostrada como erro de verificação e nunca como confirmação de banco vazio.
+Quando disponível, a tela solicita nome de usuário, nome, e-mail opcional,
+senha e token. O `POST /api/setup/admin` recebe esses campos e o identificador
+do ambiente. O backend ignora permissões/status enviados pelo cliente e cria
+sempre um administrador ativo. A senha é armazenada pelo `PasswordEncoder` e
+não exige troca obrigatória no primeiro login. O fluxo não autentica o usuário
+automaticamente; ao concluir, retorna ao login com o ambiente escolhido.
+
+O backend valida novamente configuração, token, ambiente e estado do banco no
+momento da criação. O token é comparado em tempo constante e não aparece em
+URL, logs ou resposta. O método transacional bloqueia `IH_USERS`, conta os
+registros depois do bloqueio e só então insere o administrador. O bootstrap
+automático usa a mesma proteção transacional, impedindo que inicializações
+concorrentes criem dois primeiros usuários no Oracle.
+
+Depois de criar o administrador, defina `INITIAL_SETUP_ENABLED=false` e remova
+ou invalide o token configurado. Em produção, use HTTPS e mantenha os segredos
+em um gerenciador apropriado. Configure também limite de requisições no proxy
+para `GET /api/setup/status` e `POST /api/setup/admin`; tokens incorretos são
+rejeitados antes de acessar o banco. Se o bootstrap automático estiver
+habilitado com credenciais válidas, ele pode criar o administrador no início
+da aplicação antes que a tela seja usada. Um ambiente já inicializado responde
+`available: false`; uma tentativa concorrente de criação recebe conflito
+HTTP 409. Ambiente inválido retorna HTTP 400 e token ausente/incorreto ou
+setup desabilitado retorna HTTP 403, sem expor o token nem a configuração
+interna.
+
 ------------------------------------------------------------------------
 
 ## Persistência Oracle
@@ -1009,6 +1073,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Bootstrap da primeira instalação (V2 2.11)
 ✓ Melhorias de segurança e configuração do bootstrap (V2 2.11.1)
 ✓ Proteção do último administrador ativo (V2 2.12)
+✓ Tela de setup da primeira instalação (V2 2.13)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais

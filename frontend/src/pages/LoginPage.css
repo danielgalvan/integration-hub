@@ -139,6 +139,90 @@
   font-size: 13px;
 }
 
+.login-page__success {
+  margin-top: 20px;
+  padding: 11px 13px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+}
+
+.login-page__setup-link {
+  display: block;
+  margin: 20px auto 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-page__setup-link:hover {
+  color: #1e40af;
+  text-decoration: underline;
+}
+
+.login-page__setup-link:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid rgb(37 99 235 / 0.35);
+  outline-offset: 3px;
+}
+
+.login-page__setup-status {
+  margin: 16px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.setup-page__hint {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.setup-page__retry,
+.setup-page__back {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-page__retry {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  color: #991b1b;
+}
+
+.setup-page__back {
+  display: block;
+  margin: 20px auto 0;
+  padding: 4px 8px;
+}
+
+.setup-page__retry:focus-visible,
+.setup-page__back:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid rgb(37 99 235 / 0.35);
+  outline-offset: 3px;
+}
+
+.setup-page__back:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .login-page__button {
   height: 44px;
   border: 0;

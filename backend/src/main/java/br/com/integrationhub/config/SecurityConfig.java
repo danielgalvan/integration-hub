@@ -109,6 +109,25 @@ public class SecurityConfig {
                         .permitAll()
 
                         /*
+                         * Public first-installation setup. Only these two
+                         * method/path combinations are exposed anonymously.
+                         */
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/setup/status"
+                        )
+                        .permitAll()
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/setup/admin"
+                        )
+                        .permitAll()
+
+                        .requestMatchers("/api/setup/**")
+                        .authenticated()
+
+                        /*
                          * Usuário autenticado atual.
                          *
                          * Qualquer usuário autenticado.
