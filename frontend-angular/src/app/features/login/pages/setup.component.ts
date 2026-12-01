@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -18,6 +19,12 @@ interface SetupStatusResult {
   environment: string;
   available: boolean;
   failed: boolean;
+}
+
+function passwordConfirmationValidator(control: AbstractControl): ValidationErrors | null {
+  const password = control.get('password')?.value;
+  const confirmation = control.get('confirmPassword')?.value;
+  return confirmation && password !== confirmation ? { passwordMismatch: true } : null;
 }
 
 @Component({
@@ -38,13 +45,23 @@ export class SetupComponent {
   readonly status = signal<SetupStatus>('checking');
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly showPassword = signal(false);
+  readonly showConfirmPassword = signal(false);
+  readonly confirmPasswordErrorMatcher: ErrorStateMatcher = {
+    isErrorState: (control, form) => Boolean(
+      control
+      && (control.invalid || control.parent?.hasError('passwordMismatch'))
+      && (control.touched || form?.submitted),
+    ),
+  };
   readonly form = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     email: ['', [Validators.email, Validators.maxLength(200)]],
     password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(128)]],
+    confirmPassword: ['', Validators.required],
     setupToken: ['', [Validators.required, Validators.minLength(32), Validators.maxLength(512)]],
-  });
+  }, { validators: passwordConfirmationValidator });
 
   constructor() {
     this.route.queryParamMap.pipe(
@@ -79,10 +96,11 @@ export class SetupComponent {
     const value = this.form.getRawValue();
     const username = value.username.trim();
     const name = value.name.trim();
+    const submittedEnvironment = this.environment();
     if (!username || !name) { this.form.markAllAsTouched(); return; }
 
     const request: InitialAdminRequest = {
-      environment: this.environment(),
+      environment: submittedEnvironment,
       username,
       name,
       email: value.email.trim(),
@@ -99,7 +117,7 @@ export class SetupComponent {
           this.clearSensitiveFields();
           this.loading.set(false);
           void this.router.navigate(['/login'], {
-            queryParams: { environment: this.environment() },
+            queryParams: { environment: submittedEnvironment },
             state: { setupSuccess: true },
           });
         },
@@ -107,10 +125,11 @@ export class SetupComponent {
           this.loading.set(false);
           if (error.status === 409) {
             this.clearSensitiveFields();
-            this.navigateToLogin(true);
+            this.navigateToLogin(submittedEnvironment, { setupConflict: true });
             return;
           }
-          this.error.set(error.error?.message || 'Não foi possível concluir a configuração inicial.');
+          if (this.environment() !== submittedEnvironment) return;
+          this.error.set(this.submissionErrorMessage(error));
         },
       });
   }
@@ -135,7 +154,7 @@ export class SetupComponent {
   private applyStatus(result: SetupStatusResult): void {
     if (result.environment !== this.environment()) return;
     if (!result.environment) {
-      this.navigateToLogin(false);
+      this.navigateToLogin('');
       return;
     }
     if (result.failed) {
@@ -144,21 +163,42 @@ export class SetupComponent {
     }
     if (!result.available) {
       this.status.set('unavailable');
-      this.navigateToLogin(true);
+      this.navigateToLogin(result.environment, { setupUnavailable: true });
       return;
     }
     this.status.set('available');
   }
 
-  private navigateToLogin(unavailable: boolean): void {
+  private navigateToLogin(
+    environment: string,
+    state?: { setupUnavailable?: boolean; setupConflict?: boolean },
+  ): void {
     void this.router.navigate(['/login'], {
-      queryParams: this.environment() ? { environment: this.environment() } : {},
-      ...(unavailable ? { state: { setupUnavailable: true } } : {}),
+      queryParams: environment ? { environment } : {},
+      ...(state ? { state } : {}),
     });
+  }
+
+  private submissionErrorMessage(error: { status?: number; error?: { message?: unknown } }): string {
+    if (error.status === 400) {
+      return typeof error.error?.message === 'string'
+        ? error.error.message
+        : 'Confira os dados informados e tente novamente.';
+    }
+    if (error.status === 403) {
+      return 'A configuração inicial não foi autorizada. Verifique o token configurado.';
+    }
+    if (error.status === 0) {
+      return 'Não foi possível conectar ao servidor. Verifique a conexão e tente novamente.';
+    }
+    return 'Não foi possível concluir a configuração inicial. Tente novamente.';
   }
 
   private clearSensitiveFields(): void {
     this.form.controls.password.reset('');
+    this.form.controls.confirmPassword.reset('');
     this.form.controls.setupToken.reset('');
+    this.showPassword.set(false);
+    this.showConfirmPassword.set(false);
   }
 }

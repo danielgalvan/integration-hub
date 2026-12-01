@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { SetupComponent } from './setup.component';
+
+@Component({ standalone: true, selector: 'ihub-login-route-test-stub', template: '' })
+class LoginRouteTestStub {}
 
 describe('SetupComponent', () => {
   let api: {
@@ -21,7 +25,7 @@ describe('SetupComponent', () => {
     TestBed.configureTestingModule({
       imports: [SetupComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'login', component: LoginRouteTestStub }]),
         { provide: AuthApiService, useValue: api },
         { provide: ActivatedRoute, useValue: { queryParamMap: routeParams.asObservable() } },
       ],
@@ -40,6 +44,7 @@ describe('SetupComponent', () => {
       name: ' Administrador ',
       email: 'admin@example.com',
       password: 'secret1',
+      confirmPassword: 'secret1',
       setupToken: 's'.repeat(32),
     });
   }
@@ -54,6 +59,100 @@ describe('SetupComponent', () => {
     fixture.destroy();
   });
 
+  it('exige confirmação e revalida igualdade quando qualquer senha muda', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    expect(component.form.controls.confirmPassword.valid).toBe(true);
+    expect(component.form.hasError('passwordMismatch')).toBe(false);
+
+    component.form.controls.password.setValue('senha-b');
+    expect(component.form.hasError('passwordMismatch')).toBe(true);
+    component.form.controls.confirmPassword.setValue('senha-b');
+    expect(component.form.hasError('passwordMismatch')).toBe(false);
+
+    component.form.controls.confirmPassword.setValue('senha-divergente');
+    expect(component.form.hasError('passwordMismatch')).toBe(true);
+    component.submit();
+    expect(api.createInitialAdmin).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('valida a confirmação como obrigatória e compara sem remover espaços', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+    component.form.controls.confirmPassword.setValue('');
+    expect(component.form.controls.confirmPassword.hasError('required')).toBe(true);
+
+    component.form.controls.confirmPassword.setValue('secret1 ');
+    expect(component.form.hasError('passwordMismatch')).toBe(true);
+    component.form.controls.confirmPassword.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('As senhas informadas não coincidem.');
+    fixture.destroy();
+  });
+
+  it('mantém senhas e token ocultos e alterna cada campo independentemente', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+    fixture.detectChanges();
+    const password = fixture.nativeElement.querySelector('#setup-password') as HTMLInputElement;
+    const confirmation = fixture.nativeElement.querySelector('#setup-confirm-password') as HTMLInputElement;
+    const token = fixture.nativeElement.querySelector('input[name="ihub-setup-token"]') as HTMLInputElement;
+
+    expect(password.type).toBe('password');
+    expect(confirmation.type).toBe('password');
+    expect(token.type).toBe('password');
+
+    fixture.nativeElement.querySelector('[aria-label="Mostrar senha"]').click();
+    fixture.detectChanges();
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('secret1');
+    expect(confirmation.type).toBe('password');
+
+    fixture.nativeElement.querySelector('[aria-label="Mostrar confirmação de senha"]').click();
+    fixture.detectChanges();
+    expect(confirmation.type).toBe('text');
+    expect(confirmation.value).toBe('secret1');
+    expect(api.createInitialAdmin).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('valida token obrigatório e limites de 32 a 512 caracteres', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.form.controls.setupToken.setValue('');
+    expect(component.form.controls.setupToken.hasError('required')).toBe(true);
+    component.form.controls.setupToken.setValue('x'.repeat(31));
+    expect(component.form.controls.setupToken.hasError('minlength')).toBe(true);
+    component.form.controls.setupToken.setValue('x'.repeat(32));
+    expect(component.form.controls.setupToken.valid).toBe(true);
+    component.form.controls.setupToken.setValue('x'.repeat(512));
+    expect(component.form.controls.setupToken.valid).toBe(true);
+    component.form.controls.setupToken.setValue('x'.repeat(513));
+    expect(component.form.controls.setupToken.hasError('maxlength')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('envia o valor exato do token e não inclui a confirmação no payload', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    const token = ` ${'x'.repeat(30)} `;
+    fillValidForm(component);
+    component.form.controls.setupToken.setValue(token);
+
+    component.submit();
+
+    expect(api.createInitialAdmin).toHaveBeenCalledWith(expect.objectContaining({ setupToken: token }));
+    expect(api.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('confirmPassword');
+    fixture.destroy();
+  });
+
   it('ignores a stale environment response and clears secrets when the route environment changes', () => {
     const staleResponse = new Subject<{ available: boolean }>();
     api.setupStatus.mockImplementation((environment: string) =>
@@ -62,6 +161,7 @@ describe('SetupComponent', () => {
     const fixture = createFixture();
     const component = fixture.componentInstance;
     component.form.controls.password.setValue('secret1');
+    component.form.controls.confirmPassword.setValue('secret1');
     component.form.controls.setupToken.setValue('s'.repeat(32));
 
     routeParams.next(convertToParamMap({ environment: 'dev' }));
@@ -72,6 +172,7 @@ describe('SetupComponent', () => {
     expect(component.environment()).toBe('dev');
     expect(component.status()).toBe('available');
     expect(component.form.controls.password.value).toBe('');
+    expect(component.form.controls.confirmPassword.value).toBe('');
     expect(component.form.controls.setupToken.value).toBe('');
     fixture.destroy();
   });
@@ -117,6 +218,7 @@ describe('SetupComponent', () => {
       name: 'Administrador',
       email: '',
       password: 'secret1',
+      confirmPassword: 'secret1',
       setupToken: 's'.repeat(32),
     });
 
@@ -146,8 +248,12 @@ describe('SetupComponent', () => {
     });
     expect(api.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('role');
     expect(api.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('status');
+    expect(api.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('confirmPassword');
     expect(component.form.controls.password.value).toBe('');
+    expect(component.form.controls.confirmPassword.value).toBe('');
     expect(component.form.controls.setupToken.value).toBe('');
+    expect(component.showPassword()).toBe(false);
+    expect(component.showConfirmPassword()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { environment: 'cloud' },
       state: { setupSuccess: true },
@@ -170,13 +276,16 @@ describe('SetupComponent', () => {
     expect(component.form.controls.setupToken.value).toBe('');
     expect(navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { environment: 'cloud' },
-      state: { setupUnavailable: true },
+      state: { setupConflict: true },
     });
     fixture.destroy();
   });
 
   it('shows submission errors without losing the form values', () => {
-    api.createInitialAdmin.mockReturnValue(throwError(() => ({ error: { message: 'Token inválido.' } })));
+    api.createInitialAdmin.mockReturnValue(throwError(() => ({
+      status: 400,
+      error: { message: 'Token inválido.' },
+    })));
     const fixture = createFixture();
     const component = fixture.componentInstance;
     fillValidForm(component);
@@ -186,7 +295,71 @@ describe('SetupComponent', () => {
     expect(component.error()).toBe('Token inválido.');
     expect(component.loading()).toBe(false);
     expect(component.form.controls.password.value).toBe('secret1');
+    expect(component.form.controls.confirmPassword.value).toBe('secret1');
     expect(component.form.controls.setupToken.value).toBe('s'.repeat(32));
+    fixture.destroy();
+  });
+
+  it('mantém erros 403 corrigíveis, sanitiza erros 500 e encerra loading', () => {
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+    api.createInitialAdmin.mockReturnValueOnce(throwError(() => ({
+      status: 403,
+      error: { message: 'mensagem sensível' },
+    })));
+
+    component.submit();
+    expect(component.error()).toBe('A configuração inicial não foi autorizada. Verifique o token configurado.');
+    expect(component.loading()).toBe(false);
+    expect(component.form.controls.setupToken.value).toBe('s'.repeat(32));
+
+    api.createInitialAdmin.mockReturnValueOnce(throwError(() => ({
+      status: 500,
+      error: { message: 'stack trace privado' },
+    })));
+    component.submit();
+    expect(component.error()).toBe('Não foi possível concluir a configuração inicial. Tente novamente.');
+    expect(component.error()).not.toContain('stack trace');
+    expect(component.loading()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('impede submissões duplicadas durante o processamento', () => {
+    const pending = new Subject<void>();
+    api.createInitialAdmin.mockReturnValue(pending);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+    component.submit();
+
+    expect(api.createInitialAdmin).toHaveBeenCalledTimes(1);
+    expect(component.loading()).toBe(true);
+    pending.next();
+    expect(component.loading()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('usa o ambiente da requisição ao retornar após um conflito', () => {
+    const pending = new Subject<void>();
+    api.createInitialAdmin.mockReturnValue(pending);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+    routeParams.next(convertToParamMap({ environment: 'dev' }));
+    pending.error({ status: 409 });
+
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { environment: 'cloud' },
+      state: { setupConflict: true },
+    });
+    expect(component.form.controls.confirmPassword.value).toBe('');
     fixture.destroy();
   });
 });

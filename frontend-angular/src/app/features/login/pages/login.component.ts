@@ -46,9 +46,12 @@ export class LoginComponent {
     const navigationState = this.router.getCurrentNavigation()?.extras.state as {
       setupSuccess?: boolean;
       setupUnavailable?: boolean;
+      setupConflict?: boolean;
     } | undefined;
     if (navigationState?.setupSuccess) {
       this.setupMessage.set('Administrador criado. Agora você já pode entrar com as credenciais definidas.');
+    } else if (navigationState?.setupConflict) {
+      this.setupMessage.set('A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.');
     } else if (navigationState?.setupUnavailable) {
       this.setupMessage.set('A configuração inicial não está disponível neste ambiente.');
     }

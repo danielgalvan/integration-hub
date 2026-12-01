@@ -58,7 +58,10 @@
 
           <mat-form-field appearance="outline">
             <mat-label>Senha</mat-label>
-            <input matInput type="password" formControlName="password" name="ihub-setup-password" autocomplete="new-password" minlength="6" maxlength="128" required>
+            <input matInput id="setup-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" name="ihub-setup-password" autocomplete="new-password" minlength="6" maxlength="128" required>
+            <button mat-icon-button matSuffix type="button" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="showPassword()" aria-controls="setup-password" [disabled]="loading()" (click)="showPassword.set(!showPassword())">
+              <mat-icon aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
             <mat-hint>Use ao menos 6 caracteres.</mat-hint>
             @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
               <mat-error>A senha deve possuir no mínimo 6 caracteres.</mat-error>
@@ -69,14 +72,31 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
+            <mat-label>Confirmar senha</mat-label>
+            <input matInput id="setup-confirm-password" [type]="showConfirmPassword() ? 'text' : 'password'" [errorStateMatcher]="confirmPasswordErrorMatcher" formControlName="confirmPassword" name="ihub-setup-confirm-password" autocomplete="new-password" maxlength="128" required>
+            <button mat-icon-button matSuffix type="button" [attr.aria-label]="showConfirmPassword() ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'" [attr.aria-pressed]="showConfirmPassword()" aria-controls="setup-confirm-password" [disabled]="loading()" (click)="showConfirmPassword.set(!showConfirmPassword())">
+              <mat-icon aria-hidden="true">{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (form.controls.confirmPassword.hasError('required') && form.controls.confirmPassword.touched) {
+              <mat-error>Confirme sua senha.</mat-error>
+            }
+            @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
+              <mat-error>As senhas informadas não coincidem.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
             <mat-label>Token de configuração</mat-label>
             <input matInput type="password" formControlName="setupToken" name="ihub-setup-token" autocomplete="off" minlength="32" maxlength="512" required>
-            <mat-hint>O token é fornecido pelo administrador da instalação.</mat-hint>
+            <mat-hint>Informe o token do administrador (32 a 512 caracteres).</mat-hint>
             @if (form.controls.setupToken.hasError('required') && form.controls.setupToken.touched) {
               <mat-error>Informe o token de configuração.</mat-error>
             }
             @if (form.controls.setupToken.hasError('minlength') && form.controls.setupToken.touched) {
-              <mat-error>O token de configuração é inválido.</mat-error>
+              <mat-error>O token de configuração deve possuir no mínimo 32 caracteres.</mat-error>
+            }
+            @if (form.controls.setupToken.hasError('maxlength') && form.controls.setupToken.touched) {
+              <mat-error>O token de configuração deve possuir no máximo 512 caracteres.</mat-error>
             }
           </mat-form-field>
 
