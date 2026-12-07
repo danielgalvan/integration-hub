@@ -1,17 +1,26 @@
 export async function createApiError(response, fallbackMessage) {
   const payload = await response.json().catch(() => null)
-  const message = typeof payload?.message === 'string' && payload.message.trim()
+  const code = typeof payload?.code === 'string' && payload.code.trim()
+    ? payload.code
+    : undefined
+  const message = response.status >= 500 && !code
+    ? fallbackMessage
+    : typeof payload?.message === 'string' && payload.message.trim()
     ? payload.message
     : fallbackMessage
   const error = new Error(message)
   error.status = response.status
 
-  if (typeof payload?.code === 'string') {
-    error.code = payload.code
+  if (code) {
+    error.code = code
   }
 
   if (Array.isArray(payload?.fieldErrors)) {
-    error.fieldErrors = payload.fieldErrors
+    error.fieldErrors = payload.fieldErrors.flatMap((fieldError) => (
+      typeof fieldError?.field === 'string' && typeof fieldError?.message === 'string'
+        ? [{ field: fieldError.field, message: fieldError.message }]
+        : []
+    ))
   }
 
   return error
