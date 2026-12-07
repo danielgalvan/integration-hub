@@ -3,10 +3,8 @@ package br.com.integrationhub.integration.controller;
 
 import br.com.integrationhub.exception.ApiErrorCode;
 import br.com.integrationhub.exception.BusinessAuthenticationException;
-import br.com.integrationhub.exception.BusinessAuthorizationException;
-import br.com.integrationhub.exception.BusinessConflictException;
 import br.com.integrationhub.exception.BusinessException;
-import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.BusinessExceptionStatusResolver;
 import br.com.integrationhub.exception.DatabaseErrorClassifier;
 import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Endpoint;
@@ -162,7 +160,7 @@ public class DynamicEndpointController {
             return ResponseEntity.ok(result);
 
         } catch (BusinessException exception) {
-            int httpStatus = statusFor(exception).value();
+            int httpStatus = BusinessExceptionStatusResolver.resolve(exception).value();
             execution.setHttpStatus(httpStatus);
             execution.setExecutionStatus(resolveExecutionStatus(httpStatus));
             execution.setErrorType(exception.code().name());
@@ -316,15 +314,6 @@ public class DynamicEndpointController {
                 ApiErrorCode.INVALID_API_KEY,
                 "API Key inválida"
         );
-    }
-
-    private HttpStatus statusFor(BusinessException exception) {
-        if (exception instanceof BusinessValidationException) return HttpStatus.BAD_REQUEST;
-        if (exception instanceof BusinessAuthenticationException) return HttpStatus.UNAUTHORIZED;
-        if (exception instanceof BusinessAuthorizationException) return HttpStatus.FORBIDDEN;
-        if (exception instanceof ResourceNotFoundException) return HttpStatus.NOT_FOUND;
-        if (exception instanceof BusinessConflictException) return HttpStatus.CONFLICT;
-        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     private String normalizePath(String path) {

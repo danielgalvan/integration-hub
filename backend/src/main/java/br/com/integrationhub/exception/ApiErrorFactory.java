@@ -1,6 +1,7 @@
 package br.com.integrationhub.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.List;
 public class ApiErrorFactory {
 
     public ApiError create(
-            HttpStatus status,
+            HttpStatusCode status,
             ApiErrorCode code,
             String message,
             String path
@@ -17,7 +18,7 @@ public class ApiErrorFactory {
     }
 
     public ApiError create(
-            HttpStatus status,
+            HttpStatusCode status,
             ApiErrorCode code,
             String message,
             String path,
@@ -26,7 +27,9 @@ public class ApiErrorFactory {
         return new ApiError(
                 LocalDateTime.now(),
                 status.value(),
-                status.getReasonPhrase(),
+                status instanceof HttpStatus knownStatus
+                        ? knownStatus.getReasonPhrase()
+                        : "HTTP Error",
                 message,
                 path,
                 code.name(),

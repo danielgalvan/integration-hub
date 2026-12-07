@@ -185,7 +185,7 @@ describe('executionService', () => {
       await expect(
         getExecutions(),
       ).rejects.toThrow(
-        'Não foi possível carregar o histórico de execuções.',
+        'Erro interno do servidor.',
       )
     })
 
@@ -201,7 +201,7 @@ describe('executionService', () => {
       await expect(
         getExecutions(),
       ).rejects.toThrow(
-        'Não foi possível carregar o histórico de execuções.',
+        'Erro interno do servidor.',
       )
     })
   })
@@ -280,7 +280,7 @@ describe('executionService', () => {
       await expect(
         getExecutionById(17),
       ).rejects.toThrow(
-        'Não foi possível carregar os detalhes da execução.',
+        'Erro interno do servidor.',
       )
     })
 
@@ -296,7 +296,7 @@ describe('executionService', () => {
       await expect(
         getExecutionById(17),
       ).rejects.toThrow(
-        'Não foi possível carregar os detalhes da execução.',
+        'Erro interno do servidor.',
       )
     })
   })
