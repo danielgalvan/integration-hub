@@ -22,6 +22,7 @@ describe('environmentService', () => {
     ])
     expect(fetch).toHaveBeenCalledWith(
       '/api/environments',
+      undefined,
     )
   })
 

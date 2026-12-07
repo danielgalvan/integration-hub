@@ -1,6 +1,14 @@
 
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthenticationException;
+import br.com.integrationhub.exception.BusinessAuthorizationException;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessException;
+import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.DatabaseErrorClassifier;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.model.Integration;
@@ -15,10 +23,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataAccessException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -28,6 +36,9 @@ import java.util.concurrent.TimeUnit;
 
 @RestController
 public class DynamicEndpointController {
+
+    public static final String DYNAMIC_ENDPOINT_ATTRIBUTE =
+            "integrationHub.dynamicEndpoint";
 
     private static final String API_KEY_HEADER = "X-API-Key";
 
@@ -75,6 +86,8 @@ public class DynamicEndpointController {
 
         Execution execution = new Execution();
 
+        request.setAttribute(DYNAMIC_ENDPOINT_ATTRIBUTE, true);
+
         execution.setStartedAt(LocalDateTime.now());
         execution.setRequestMethod("GET");
         execution.setRequestPath(request.getRequestURI());
@@ -90,9 +103,8 @@ public class DynamicEndpointController {
                     integrationService
                             .findBestMatchByRequestPath(requestPath)
                             .orElseThrow(() ->
-                                    new ResponseStatusException(
-                                            HttpStatus.NOT_FOUND,
-                                            "Integração não encontrada"
+                                    new ResourceNotFoundException(
+                                            "Integração não encontrada."
                                     )
                             );
 
@@ -131,9 +143,8 @@ public class DynamicEndpointController {
                                     "GET"
                             )
                             .orElseThrow(() ->
-                                    new ResponseStatusException(
-                                            HttpStatus.NOT_FOUND,
-                                            "Endpoint não encontrado"
+                                    new ResourceNotFoundException(
+                                            "Endpoint não encontrado."
                                     )
                             );
 
@@ -150,42 +161,23 @@ public class DynamicEndpointController {
 
             return ResponseEntity.ok(result);
 
-        } catch (ResponseStatusException exception) {
-
-            int httpStatus =
-                    exception.getStatusCode().value();
-
+        } catch (BusinessException exception) {
+            int httpStatus = statusFor(exception).value();
             execution.setHttpStatus(httpStatus);
-            execution.setExecutionStatus(
-                    resolveExecutionStatus(httpStatus)
-            );
-
-            execution.setErrorType(
-                    exception.getClass().getSimpleName()
-            );
-
-            execution.setErrorMessage(
-                    exception.getReason()
-            );
-
+            execution.setExecutionStatus(resolveExecutionStatus(httpStatus));
+            execution.setErrorType(exception.code().name());
+            execution.setErrorMessage(exception.getMessage());
             throw exception;
 
-        } catch (IllegalArgumentException exception) {
-
-            execution.setHttpStatus(
-                    HttpStatus.BAD_REQUEST.value()
-            );
-
+        } catch (DataAccessException exception) {
+            int httpStatus = DatabaseErrorClassifier.isUnavailable(exception)
+                    ? HttpStatus.SERVICE_UNAVAILABLE.value()
+                    : HttpStatus.INTERNAL_SERVER_ERROR.value();
+            execution.setHttpStatus(httpStatus);
             execution.setExecutionStatus("ERROR");
-
-            execution.setErrorType(
-                    exception.getClass().getSimpleName()
-            );
-
+            execution.setErrorType(exception.getClass().getSimpleName());
             execution.setErrorMessage(
-                    exception.getMessage()
-            );
-
+                    "Não foi possível executar o endpoint solicitado.");
             throw exception;
 
         } catch (Exception exception) {
@@ -201,8 +193,7 @@ public class DynamicEndpointController {
             );
 
             execution.setErrorMessage(
-                    exception.getMessage()
-            );
+                    "Não foi possível executar o endpoint solicitado.");
 
             throw exception;
 
@@ -222,7 +213,8 @@ public class DynamicEndpointController {
                 // Uma falha na auditoria não deve alterar o resultado do endpoint.
                 org.slf4j.LoggerFactory
                 .getLogger(DynamicEndpointController.class)
-                .error("Falha inesperada ao registrar auditoria da execução", exception);
+                .error("Falha ao registrar auditoria da execução ({})",
+                        exception.getClass().getSimpleName());
             }
         }
     }
@@ -296,8 +288,8 @@ public class DynamicEndpointController {
 
         if (apiKey == null || apiKey.isBlank()) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessAuthenticationException(
+                    ApiErrorCode.INVALID_API_KEY,
                     "API Key inválida"
             );
         }
@@ -320,10 +312,19 @@ public class DynamicEndpointController {
             return null;
         }
 
-        throw new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
+        throw new BusinessAuthenticationException(
+                ApiErrorCode.INVALID_API_KEY,
                 "API Key inválida"
         );
+    }
+
+    private HttpStatus statusFor(BusinessException exception) {
+        if (exception instanceof BusinessValidationException) return HttpStatus.BAD_REQUEST;
+        if (exception instanceof BusinessAuthenticationException) return HttpStatus.UNAUTHORIZED;
+        if (exception instanceof BusinessAuthorizationException) return HttpStatus.FORBIDDEN;
+        if (exception instanceof ResourceNotFoundException) return HttpStatus.NOT_FOUND;
+        if (exception instanceof BusinessConflictException) return HttpStatus.CONFLICT;
+        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     private String normalizePath(String path) {

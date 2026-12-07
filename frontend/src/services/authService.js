@@ -1,4 +1,5 @@
 import { apiFetch } from '../utils/api'
+import { safeFetch, throwApiError } from '../utils/apiError'
 
 const API_URL = ''
 
@@ -7,7 +8,7 @@ export async function login(
   password,
   environment,
 ) {
-  const response = await fetch(
+  const response = await safeFetch(
     `${API_URL}/api/auth/login`,
     {
       method: 'POST',
@@ -20,23 +21,11 @@ export async function login(
         environment,
       }),
     },
+    'Não foi possível realizar o login.',
   )
 
   if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error(
-        'Usuário ou senha inválidos.',
-      )
-    }
-
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível realizar o login.',
-    )
+    await throwApiError(response, 'Não foi possível realizar o login.')
   }
 
   return response.json()
@@ -48,9 +37,7 @@ export async function getAuthenticatedUser() {
   )
 
   if (!response.ok) {
-    throw new Error(
-      'Não foi possível carregar os dados do usuário.',
-    )
+    await throwApiError(response, 'Não foi possível carregar os dados do usuário.')
   }
 
   return response.json()
@@ -60,8 +47,8 @@ export async function changePassword(
   token,
   newPassword,
 ) {
-  const response = await fetch(
-    `${API_URL}/api/auth/password`,
+  const response = await apiFetch(
+    '/api/auth/password',
     {
       method: 'PUT',
       headers: {
@@ -75,19 +62,6 @@ export async function changePassword(
   )
 
   if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error(
-        'Sua sessão expirou. Faça login novamente.',
-      )
-    }
-
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível alterar a senha.',
-    )
+    await throwApiError(response, 'Não foi possível alterar a senha.')
   }
 }

@@ -2,8 +2,9 @@ package br.com.integrationhub.auth;
 
 import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.config.EnvironmentContext;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessValidationException;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -84,8 +84,8 @@ public class AuthController {
         if (dataSourceProperties
                 .getConnection(environment) == null) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_ENVIRONMENT,
                     "Ambiente inválido"
             );
         }

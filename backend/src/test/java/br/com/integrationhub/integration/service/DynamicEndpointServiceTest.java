@@ -1,5 +1,7 @@
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.BusinessValidationException;
+
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.EndpointParameter;
 import org.junit.jupiter.api.BeforeEach;
@@ -165,9 +167,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("data", "DATE", true)
         );
 
-        IllegalArgumentException exception =
+        BusinessValidationException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessValidationException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of("data", "23/08/2026")
@@ -231,9 +233,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("dataHora", "TIMESTAMP", true)
         );
 
-        IllegalArgumentException exception =
+        BusinessValidationException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessValidationException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of(
@@ -386,8 +388,8 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> dynamicEndpointService.executeGet(
                         endpoint,
                         Map.of("id", "1")
@@ -413,8 +415,8 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> dynamicEndpointService.executeGet(
                         endpoint,
                         Map.of("id", "1")
@@ -435,8 +437,8 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> dynamicEndpointService.executeGet(
                         endpoint,
                         Map.of("id", "1")
@@ -457,9 +459,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception =
+        BusinessValidationException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessValidationException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of()
@@ -488,9 +490,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception =
+        BusinessValidationException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessValidationException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of("id", "abc")
@@ -519,9 +521,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception =
+        BusinessValidationException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessValidationException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of("id", "1")
@@ -550,8 +552,8 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("id", "NUMBER", true)
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> dynamicEndpointService.executeGet(
                         endpoint,
                         Map.of("id", "1")
@@ -577,9 +579,9 @@ class DynamicEndpointServiceTest {
                 new EndpointParameter("arquivo", "BLOB", true)
         );
 
-        IllegalArgumentException exception =
+        IllegalStateException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        IllegalStateException.class,
                         () -> dynamicEndpointService.executeGet(
                                 endpoint,
                                 Map.of("arquivo", "teste")

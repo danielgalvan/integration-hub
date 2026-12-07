@@ -1,5 +1,9 @@
 package br.com.integrationhub.user;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.dto.UserCreateRequest;
 import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResponse;
@@ -284,7 +288,7 @@ class UserServiceTest {
 
     @Test
     void validacaoDaSenhaOcorreAntesDoLockDeInicializacao() {
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(BusinessValidationException.class, () ->
                 userService.createFirstAdministrator(
                         "admin", "Administrador", null, "12345", false
                 )
@@ -449,9 +453,9 @@ class UserServiceTest {
         when(userRepository.existsByUsername("admin"))
                 .thenReturn(true);
 
-        IllegalArgumentException exception =
+        BusinessConflictException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessConflictException.class,
                         () -> userService.create(
                                 new UserCreateRequest(
                                         "admin",
@@ -466,6 +470,7 @@ class UserServiceTest {
                 "Usuário já cadastrado",
                 exception.getMessage()
         );
+        assertEquals(ApiErrorCode.DUPLICATE_USERNAME, exception.code());
 
         verify(
                 userRepository,
@@ -482,9 +487,9 @@ class UserServiceTest {
         when(userRepository.existsByEmail("joao@email.com"))
                 .thenReturn(true);
 
-        IllegalArgumentException exception =
+        BusinessConflictException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessConflictException.class,
                         () -> userService.create(
                                 new UserCreateRequest(
                                         "joao",
@@ -499,6 +504,7 @@ class UserServiceTest {
                 "E-mail já cadastrado",
                 exception.getMessage()
         );
+        assertEquals(ApiErrorCode.DUPLICATE_EMAIL, exception.code());
     }
 
     @Test
@@ -659,9 +665,9 @@ class UserServiceTest {
         when(userRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        ResourceNotFoundException.class,
                         () -> userService.update(
                                 99L,
                                 new UserUpdateRequest(
@@ -718,9 +724,9 @@ class UserServiceTest {
                 Optional.of(another)
         );
 
-        IllegalArgumentException exception =
+        BusinessConflictException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessConflictException.class,
                         () -> userService.update(
                                 1L,
                                 new UserUpdateRequest(
@@ -737,6 +743,7 @@ class UserServiceTest {
                 "Usuário já cadastrado",
                 exception.getMessage()
         );
+        assertEquals(ApiErrorCode.DUPLICATE_USERNAME, exception.code());
     }
 
     @Test
@@ -785,9 +792,9 @@ class UserServiceTest {
                         )
                 );
 
-        IllegalArgumentException exception =
+        BusinessConflictException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessConflictException.class,
                         () -> userService.update(
                                 1L,
                                 new UserUpdateRequest(
@@ -804,6 +811,7 @@ class UserServiceTest {
                 "E-mail já cadastrado",
                 exception.getMessage()
         );
+        assertEquals(ApiErrorCode.DUPLICATE_EMAIL, exception.code());
     }
 
     @Test
@@ -837,9 +845,9 @@ class UserServiceTest {
         when(userRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        ResourceNotFoundException.class,
                         () -> userService.delete(99L)
                 );
 
@@ -901,8 +909,8 @@ class UserServiceTest {
 
     @Test
     void deveRejeitarSenhaForaDaPoliticaAntesDeAcessarRepositorio() {
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> userService.changePassword(1L, "12345")
         );
 
@@ -910,6 +918,7 @@ class UserServiceTest {
                 "A nova senha deve possuir no mínimo 6 caracteres",
                 exception.getMessage()
         );
+        assertEquals(ApiErrorCode.INVALID_PASSWORD, exception.code());
         verify(userRepository, never()).findById(1L);
         verify(passwordEncoder, never()).encode(any());
     }
@@ -1050,9 +1059,10 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
         when(userRepository.countActiveAdministrators()).thenReturn(1L);
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> userService.delete(1L));
+        BusinessConflictException error = assertThrows(BusinessConflictException.class, () -> userService.delete(1L));
 
         assertTrue(error.getMessage().contains("pelo menos um administrador ativo"));
+        assertEquals(ApiErrorCode.LAST_ACTIVE_ADMIN, error.code());
         verify(userRepository).lockUserManagement();
         verify(userRepository, never()).deleteById(1L);
     }
@@ -1068,7 +1078,8 @@ class UserServiceTest {
                 new UserUpdateRequest("admin", "Administrador", null, "A", "U"),
                 new UserUpdateRequest("admin", "Administrador", null, "I", "U")
         )) {
-            assertThrows(IllegalStateException.class, () -> userService.update(1L, request));
+            BusinessConflictException error = assertThrows(BusinessConflictException.class, () -> userService.update(1L, request));
+            assertEquals(ApiErrorCode.LAST_ACTIVE_ADMIN, error.code());
         }
         verify(userRepository, never()).update(any());
     }

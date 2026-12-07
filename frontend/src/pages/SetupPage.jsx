@@ -30,6 +30,9 @@ function submissionErrorMessage(error) {
   if (error?.status === 400) {
     return error.message || 'Confira os dados informados e tente novamente.'
   }
+  if (error?.status === 409 && error?.code === 'RESOURCE_CONFLICT') {
+    return error.message || 'Não foi possível concluir a configuração inicial.'
+  }
   if (error?.status === 403) {
     return 'A configuração inicial não foi autorizada. Verifique o token configurado.'
   }
@@ -155,7 +158,10 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
       onSuccess(submittedEnvironment)
     } catch (requestError) {
       if (!mountedRef.current) return
-      if (requestError?.status === 409) {
+      const setupAlreadyCompleted = requestError?.code === 'SETUP_ALREADY_COMPLETED'
+        || (!requestError?.code && requestError?.status === 409)
+
+      if (setupAlreadyCompleted) {
         clearSensitiveFields()
         if (onConflict) {
           onConflict(submittedEnvironment)

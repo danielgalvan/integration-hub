@@ -1,6 +1,7 @@
 package br.com.integrationhub.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -75,13 +76,26 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token) {
+        return validateToken(token) == TokenValidation.VALID;
+    }
+
+    public TokenValidation validateToken(String token) {
         try {
             getClaims(token);
-            return true;
+            return TokenValidation.VALID;
+
+        } catch (ExpiredJwtException exception) {
+            return TokenValidation.EXPIRED;
 
         } catch (Exception exception) {
-            return false;
+            return TokenValidation.INVALID;
         }
+    }
+
+    public enum TokenValidation {
+        VALID,
+        INVALID,
+        EXPIRED
     }
 
     private Claims getClaims(String token) {

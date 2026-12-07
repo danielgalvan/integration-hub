@@ -1,18 +1,5 @@
 import { apiFetch } from '../utils/api'
-
-async function getErrorMessage(
-  response,
-  fallbackMessage,
-) {
-  const error = await response
-    .json()
-    .catch(() => null)
-
-  return (
-    error?.message ||
-    fallbackMessage
-  )
-}
+import { throwApiError } from '../utils/apiError'
 
 export async function getIntegrationCredentials(
   integrationId,
@@ -22,12 +9,7 @@ export async function getIntegrationCredentials(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        'Não foi possível carregar as credenciais.',
-      ),
-    )
+    await throwApiError(response, 'Não foi possível carregar as credenciais.')
   }
 
   return response.json()
@@ -51,12 +33,7 @@ export async function createIntegrationCredential(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        'Não foi possível criar a credencial.',
-      ),
-    )
+    await throwApiError(response, 'Não foi possível criar a credencial.')
   }
 
   return response.json()
@@ -81,12 +58,7 @@ export async function updateIntegrationCredential(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        'Não foi possível atualizar a credencial.',
-      ),
-    )
+    await throwApiError(response, 'Não foi possível atualizar a credencial.')
   }
 
   return response.json()
@@ -111,13 +83,11 @@ export async function setIntegrationCredentialActive(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        active
-          ? 'Não foi possível ativar a credencial.'
-          : 'Não foi possível desativar a credencial.',
-      ),
+    await throwApiError(
+      response,
+      active
+        ? 'Não foi possível ativar a credencial.'
+        : 'Não foi possível desativar a credencial.',
     )
   }
 
@@ -133,12 +103,7 @@ export async function getIntegrationCredentialApiKey(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        'Não foi possível consultar a API Key.',
-      ),
-    )
+    await throwApiError(response, 'Não foi possível consultar a API Key.')
   }
 
   return response.json()
@@ -156,12 +121,7 @@ export async function regenerateIntegrationCredentialApiKey(
   )
 
   if (!response.ok) {
-    throw new Error(
-      await getErrorMessage(
-        response,
-        'Não foi possível regenerar a API Key.',
-      ),
-    )
+    await throwApiError(response, 'Não foi possível regenerar a API Key.')
   }
 
   return response.json()

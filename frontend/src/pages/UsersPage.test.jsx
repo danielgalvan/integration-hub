@@ -176,7 +176,10 @@ describe('UsersPage', () => {
 
   it('atualiza a lista e mantém a mensagem quando a API rejeita uma atualização por conflito', async () => {
     const activeAdmin = { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' }
-    const conflict = Object.assign(new Error('O ambiente deve possuir pelo menos um administrador ativo.'), { status: 409 })
+    const conflict = Object.assign(new Error('O ambiente deve possuir pelo menos um administrador ativo.'), {
+      status: 409,
+      code: 'LAST_ACTIVE_ADMIN',
+    })
     userService.getUsers.mockResolvedValueOnce([activeAdmin]).mockResolvedValueOnce([activeAdmin])
     userService.updateUser.mockRejectedValue(conflict)
     render(<UsersPage />)
@@ -201,6 +204,24 @@ describe('UsersPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('pelo menos um administrador ativo')
     await waitFor(() => expect(userService.getUsers).toHaveBeenCalledTimes(2))
+  })
+
+  it('não atualiza a lista por conflitos de username que não são de último administrador', async () => {
+    const admin = { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' }
+    const conflict = Object.assign(new Error('Usuário já cadastrado'), {
+      status: 409,
+      code: 'DUPLICATE_USERNAME',
+    })
+    userService.getUsers.mockResolvedValueOnce([admin])
+    userService.updateUser.mockRejectedValue(conflict)
+    render(<UsersPage />)
+    await screen.findByText('admin')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar usuário' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usuário já cadastrado')
+    expect(userService.getUsers).toHaveBeenCalledTimes(1)
   })
 })
 

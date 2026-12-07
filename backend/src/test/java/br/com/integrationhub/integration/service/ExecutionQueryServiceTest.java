@@ -1,6 +1,8 @@
 
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.BusinessValidationException;
+
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.repository.ExecutionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -191,8 +193,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarIdDaExecucaoNulo() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findById(null)
         );
 
@@ -205,12 +207,12 @@ class ExecutionQueryServiceTest {
     void deveRejeitarIdDaExecucaoInvalido() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessValidationException.class,
                 () -> executionQueryService.findById(0L)
         );
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessValidationException.class,
                 () -> executionQueryService.findById(-1L)
         );
 
@@ -220,8 +222,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarIdDaIntegracaoInvalido() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         0L, null, null, null, null, 0, 20
                 )
@@ -235,8 +237,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarIdDoEndpointInvalido() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, -1L, null, null, null, 0, 20
                 )
@@ -250,8 +252,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarStatusInvalido() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, null, "INVALID", null, null, 0, 20
                 )
@@ -290,8 +292,8 @@ class ExecutionQueryServiceTest {
         LocalDateTime startedFrom = LocalDateTime.of(2026, 11, 10, 0, 0);
         LocalDateTime startedTo = LocalDateTime.of(2026, 11, 1, 0, 0);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, null, null, startedFrom, startedTo, 0, 20
                 )
@@ -322,8 +324,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarPaginaNegativa() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, null, null, null, null, -1, 20
                 )
@@ -337,8 +339,8 @@ class ExecutionQueryServiceTest {
     @Test
     void deveRejeitarTamanhoDePaginaZero() {
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, null, null, null, null, 0, 0
                 )
@@ -356,7 +358,7 @@ class ExecutionQueryServiceTest {
     void deveRejeitarTamanhoDePaginaAcimaDoLimite() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessValidationException.class,
                 () -> executionQueryService.findAll(
                         null, null, null, null, null, 0, 101
                 )
@@ -381,14 +383,14 @@ class ExecutionQueryServiceTest {
     void deveRejeitarFiltrosInvalidosNaContagem() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessValidationException.class,
                 () -> executionQueryService.count(
                         -1L, null, null, null, null
                 )
         );
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessValidationException.class,
                 () -> executionQueryService.count(
                         null, null, "INVALID", null, null
                 )

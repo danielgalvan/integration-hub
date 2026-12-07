@@ -1,6 +1,8 @@
 
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessValidationException;
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.repository.ExecutionRepository;
 import org.springframework.stereotype.Service;
@@ -81,7 +83,8 @@ public class ExecutionQueryService {
     public Optional<Execution> findById(Long id) {
 
         if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "ID da execução inválido"
             );
         }
@@ -97,13 +100,15 @@ public class ExecutionQueryService {
             LocalDateTime startedTo) {
 
         if (integrationId != null && integrationId <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "ID da integração inválido"
             );
         }
 
         if (endpointId != null && endpointId <= 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "ID do endpoint inválido"
             );
         }
@@ -112,7 +117,8 @@ public class ExecutionQueryService {
                 && startedTo != null
                 && startedFrom.isAfter(startedTo)) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "Data inicial não pode ser posterior à data final"
             );
         }
@@ -125,7 +131,8 @@ public class ExecutionQueryService {
                 && !status.equals("UNAUTHORIZED")
                 && !status.equals("NOT_FOUND")) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Status da execução inválido"
             );
         }
@@ -138,7 +145,8 @@ public class ExecutionQueryService {
         }
 
         if (page < 0) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Número da página inválido"
             );
         }
@@ -153,7 +161,8 @@ public class ExecutionQueryService {
         }
 
         if (size <= 0 || size > MAX_PAGE_SIZE) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Tamanho da página deve estar entre 1 e "
                             + MAX_PAGE_SIZE
             );

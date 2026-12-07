@@ -101,6 +101,17 @@ class JwtServiceTest {
                         token + "alterado"
                 )
         );
+        assertEquals(JwtService.TokenValidation.INVALID,
+                jwtService.validateToken(token + "alterado"));
+    }
+
+    @Test
+    void deveIdentificarTokenExpiradoSeparadamenteDeTokenInvalido() {
+        JwtService jwtService = new JwtService(SECRET, 0);
+        String token = jwtService.generateToken("admin", "dev", "A");
+
+        assertEquals(JwtService.TokenValidation.EXPIRED,
+                jwtService.validateToken(token));
     }
 
     @Test

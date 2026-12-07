@@ -1,6 +1,10 @@
 
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessException;
+import br.com.integrationhub.exception.BusinessValidationException;
+
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.model.Integration;
@@ -14,7 +18,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -181,12 +184,12 @@ class DynamicEndpointControllerTest {
                 integration, "ihub-chave-invalida"))
                 .thenReturn(false);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(401, exception.getStatusCode().value());
-        assertEquals("API Key inválida", exception.getReason());
+        assertEquals("INVALID_API_KEY", exception.code().name());
+        assertEquals("API Key inválida", exception.getMessage());
 
         verify(integrationService)
                 .validateApiKey(integration, "ihub-chave-invalida");
@@ -215,12 +218,12 @@ class DynamicEndpointControllerTest {
                 "/api/clientes/buscar"))
                 .thenReturn(Optional.of(integration));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(401, exception.getStatusCode().value());
-        assertEquals("API Key inválida", exception.getReason());
+        assertEquals("INVALID_API_KEY", exception.code().name());
+        assertEquals("API Key inválida", exception.getMessage());
 
         verify(integrationCredentialService, never())
                 .authenticate(1L, null);
@@ -242,13 +245,13 @@ class DynamicEndpointControllerTest {
                 "/api/inexistente/buscar"))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(404, exception.getStatusCode().value());
-        assertEquals("Integração não encontrada",
-                exception.getReason());
+        assertEquals("RESOURCE_NOT_FOUND", exception.code().name());
+        assertEquals("Integração não encontrada.",
+                exception.getMessage());
 
         Execution execution = captureExecution();
 
@@ -273,13 +276,13 @@ class DynamicEndpointControllerTest {
                 1L, "/inexistente", "GET"))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(404, exception.getStatusCode().value());
-        assertEquals("Endpoint não encontrado",
-                exception.getReason());
+        assertEquals("RESOURCE_NOT_FOUND", exception.code().name());
+        assertEquals("Endpoint não encontrado.",
+                exception.getMessage());
 
         verify(dynamicEndpointService, never())
                 .executeGet(any(Endpoint.class), anyMap());
@@ -398,12 +401,12 @@ class DynamicEndpointControllerTest {
                 integration, "ihub-legada-invalida"))
                 .thenReturn(false);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(401, exception.getStatusCode().value());
-        assertEquals("API Key inválida", exception.getReason());
+        assertEquals("INVALID_API_KEY", exception.code().name());
+        assertEquals("API Key inválida", exception.getMessage());
 
         verify(endpointService, never())
                 .findByIntegrationIdAndPathAndMethod(
@@ -469,12 +472,12 @@ class DynamicEndpointControllerTest {
                 "/api/clientes/buscar"))
                 .thenReturn(Optional.of(integration));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(401, exception.getStatusCode().value());
-        assertEquals("API Key inválida", exception.getReason());
+        assertEquals("INVALID_API_KEY", exception.code().name());
+        assertEquals("API Key inválida", exception.getMessage());
 
         verify(integrationCredentialService, never())
                 .authenticate(1L, "   ");
@@ -509,12 +512,12 @@ class DynamicEndpointControllerTest {
                 integration, "ihub-chave-legada"))
                 .thenReturn(false);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> controller.executeGet(request, Map.of()));
 
-        assertEquals(401, exception.getStatusCode().value());
-        assertEquals("API Key inválida", exception.getReason());
+        assertEquals("INVALID_API_KEY", exception.code().name());
+        assertEquals("API Key inválida", exception.getMessage());
 
         verify(integrationService)
                 .validateApiKey(integration, "ihub-chave-legada");
@@ -597,11 +600,11 @@ class DynamicEndpointControllerTest {
                 .thenReturn(Optional.of(endpoint));
 
         when(dynamicEndpointService.executeGet(eq(endpoint), anyMap()))
-                .thenThrow(new IllegalArgumentException(
-                        "Parâmetro inválido"));
+                .thenThrow(new BusinessValidationException(
+                        ApiErrorCode.INVALID_PARAMETER, "Parâmetro inválido"));
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> controller.executeGet(
                         request, Map.of("codigo", "invalido")));
 
@@ -611,7 +614,7 @@ class DynamicEndpointControllerTest {
 
         assertEquals("ERROR", execution.getExecutionStatus());
         assertEquals(400, execution.getHttpStatus());
-        assertEquals("IllegalArgumentException",
+        assertEquals("INVALID_PARAMETER",
                 execution.getErrorType());
         assertEquals("Parâmetro inválido",
                 execution.getErrorMessage());

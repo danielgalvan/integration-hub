@@ -82,7 +82,7 @@ describe('authService', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        response(null, {
+        response({ code: 'INVALID_CREDENTIALS', message: 'Usuário ou senha inválidos' }, {
           ok: false,
           status: 401,
         }),
@@ -96,21 +96,20 @@ describe('authService', () => {
         'DEVELOPMENT',
       ),
     ).rejects.toThrow(
-      'Usuário ou senha inválidos.',
+      'Usuário ou senha inválidos',
     )
   })
 
   it('envia a nova senha com o token da sessão', async () => {
-    const fetch = vi.fn().mockResolvedValue(
+    api.apiFetch.mockResolvedValue(
       response(null, { status: 204 }),
     )
-    vi.stubGlobal('fetch', fetch)
 
     await expect(
       changePassword('jwt-token', 'nova-senha'),
     ).resolves.toBeUndefined()
 
-    expect(fetch).toHaveBeenCalledWith(
+    expect(api.apiFetch).toHaveBeenCalledWith(
       '/api/auth/password',
       expect.objectContaining({
         method: 'PUT',
@@ -123,13 +122,18 @@ describe('authService', () => {
   })
 
   it('informa expiração de sessão ao trocar senha sem autorização', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      response(null, { ok: false, status: 401 }),
+    api.apiFetch.mockResolvedValue(response(
+      { code: 'TOKEN_EXPIRED', message: 'Token expirado. Faça login novamente.' },
+      { ok: false, status: 401 },
     ))
 
     await expect(
       changePassword('jwt-token', 'nova-senha'),
-    ).rejects.toThrow('Sua sessão expirou. Faça login novamente.')
+    ).rejects.toMatchObject({
+      status: 401,
+      code: 'TOKEN_EXPIRED',
+      message: 'Token expirado. Faça login novamente.',
+    })
   })
 
   it('consulta os dados do usuário autenticado', async () => {

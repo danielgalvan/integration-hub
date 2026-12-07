@@ -1,5 +1,8 @@
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Integration;
 import br.com.integrationhub.integration.model.IntegrationCredential;
 import br.com.integrationhub.integration.repository.IntegrationCredentialRepository;
@@ -62,7 +65,8 @@ public class IntegrationCredentialService {
         if (!"API_KEY".equals(
                 integration.getAuthType())) {
 
-            throw new IllegalStateException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.RESOURCE_CONFLICT,
                     "A integração não está configurada para utilizar API Key"
             );
         }
@@ -206,16 +210,16 @@ public class IntegrationCredentialService {
                 credentialRepository.findById(
                                 credentialId)
                         .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Credencial não encontrada"
+                                new ResourceNotFoundException(
+                                        "Credencial não encontrada."
                                 )
                         );
 
         if (!integrationId.equals(
                 credential.getIntegrationId())) {
 
-            throw new IllegalArgumentException(
-                    "Credencial não encontrada"
+            throw new ResourceNotFoundException(
+                    "Credencial não encontrada."
             );
         }
 
@@ -228,8 +232,8 @@ public class IntegrationCredentialService {
         return integrationRepository.findById(
                         integrationId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Integração não encontrada"
+                        new ResourceNotFoundException(
+                                "Integração não encontrada."
                         )
                 );
     }

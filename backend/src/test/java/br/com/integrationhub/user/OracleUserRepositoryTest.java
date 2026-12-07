@@ -1,5 +1,7 @@
 package br.com.integrationhub.user;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
+
 import br.com.integrationhub.user.model.User;
 import br.com.integrationhub.user.repository.OracleUserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -270,14 +272,14 @@ class OracleUserRepositoryTest {
                 ArgumentMatchers.any(MapSqlParameterSource.class)
         )).thenReturn(0);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
                 () -> repository.update(
                         createUser(18L, "daniel", "N")
                 )
         );
 
-        assertEquals("Usuário não encontrado", exception.getMessage());
+        assertEquals("Usuário não encontrado.", exception.getMessage());
     }
 
     @Test

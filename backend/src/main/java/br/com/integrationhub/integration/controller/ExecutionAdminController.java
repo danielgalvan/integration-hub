@@ -1,6 +1,7 @@
 
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.service.ExecutionQueryService;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +76,7 @@ public class ExecutionAdminController {
 
         return executionQueryService.findById(id)
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Execução não encontrada."));
     }
 }

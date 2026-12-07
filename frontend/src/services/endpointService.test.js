@@ -91,7 +91,11 @@ describe('endpointService', () => {
 
   it('retorna o corpo de erro da execução sem lançar exceção', async () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse(
-      { message: 'Parâmetro obrigatório não informado: codigo' },
+      {
+        code: 'MISSING_PARAMETER',
+        message: 'Parâmetro obrigatório não informado.',
+        fieldErrors: [{ field: 'codigo', message: 'Parâmetro obrigatório não informado.' }],
+      },
       { ok: false, status: 400, statusText: 'Bad Request' },
     ))
     vi.stubGlobal('fetch', fetch)
@@ -104,8 +108,42 @@ describe('endpointService', () => {
     expect(result).toEqual(expect.objectContaining({
       success: false,
       status: 400,
-      data: { message: 'Parâmetro obrigatório não informado: codigo' },
+      code: 'MISSING_PARAMETER',
+      message: 'Parâmetro obrigatório não informado.',
+      fieldErrors: [{ field: 'codigo', message: 'Parâmetro obrigatório não informado.' }],
     }))
+  })
+
+  it('preserva erro de API Key sem acionar o logout da sessão', async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(
+      { code: 'INVALID_API_KEY', message: 'API Key inválida' },
+      { ok: false, status: 401, statusText: 'Unauthorized' },
+    ))
+    const unauthorized = vi.fn()
+    window.addEventListener('ihub:unauthorized', unauthorized)
+    vi.stubGlobal('fetch', fetch)
+
+    const result = await executeEndpoint(
+      { basePath: '/api/clientes', authType: 'API_KEY' },
+      { path: '/buscar' },
+      {},
+      'bad-key',
+    )
+
+    expect(result).toMatchObject({
+      success: false,
+      status: 401,
+      code: 'INVALID_API_KEY',
+      message: 'API Key inválida',
+    })
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/clientes/buscar',
+      expect.objectContaining({
+        headers: { 'X-API-Key': 'bad-key' },
+      }),
+    )
+    expect(unauthorized).not.toHaveBeenCalled()
+    window.removeEventListener('ihub:unauthorized', unauthorized)
   })
 })
 

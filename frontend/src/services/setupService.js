@@ -1,14 +1,15 @@
+import { safeFetch, throwApiError } from '../utils/apiError'
+
 export async function getSetupStatus(environment, options = {}) {
   const query = new URLSearchParams({ environment })
-  const response = await fetch(
+  const response = await safeFetch(
     `/api/setup/status?${query.toString()}`,
     { signal: options.signal },
+    'Não foi possível verificar a configuração inicial.',
   )
 
   if (!response.ok) {
-    throw new Error(
-      'Não foi possível verificar a configuração inicial.',
-    )
+    await throwApiError(response, 'Não foi possível verificar a configuração inicial.')
   }
 
   const status = await response.json()
@@ -16,7 +17,7 @@ export async function getSetupStatus(environment, options = {}) {
 }
 
 export async function createInitialAdmin(data) {
-  const response = await fetch('/api/setup/admin', {
+  const response = await safeFetch('/api/setup/admin', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -29,14 +30,9 @@ export async function createInitialAdmin(data) {
       password: data.password,
       setupToken: data.setupToken,
     }),
-  })
+  }, 'Não foi possível concluir a configuração inicial.')
 
   if (!response.ok) {
-    const responseError = await response.json().catch(() => null)
-    const failure = new Error(
-      responseError?.message || 'Não foi possível concluir a configuração inicial.',
-    )
-    failure.status = response.status
-    throw failure
+    await throwApiError(response, 'Não foi possível concluir a configuração inicial.')
   }
 }
