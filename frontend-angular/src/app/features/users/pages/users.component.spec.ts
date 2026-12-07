@@ -153,7 +153,7 @@ describe('UsersComponent', () => {
     const api = {
       users: vi.fn().mockReturnValueOnce(of([user])).mockReturnValueOnce(of([user])),
       createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
-      updateUser: vi.fn(() => throwError(() => ({ status: 409, error: { message: conflictMessage } }))),
+      updateUser: vi.fn(() => throwError(() => ({ status: 409, error: { code: 'LAST_ACTIVE_ADMIN', message: conflictMessage } }))),
       resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
       deleteUser: vi.fn(() => of(void 0)),
     };
@@ -176,6 +176,35 @@ describe('UsersComponent', () => {
     expect(component.items()).toEqual([user]);
     expect(component.formError()).toBe(conflictMessage);
     expect(component.formOpen()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('não recarrega a lista para outro conflito HTTP 409 codificado', () => {
+    const conflictMessage = 'Conflito de negócio.';
+    const api = {
+      users: vi.fn(() => of([user])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => throwError(() => ({ status: 409, error: { code: 'RESOURCE_CONFLICT', message: conflictMessage } }))),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => of(void 0)),
+    };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn(() => of(false)) } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    const component = fixture.componentInstance;
+    component.editUser(user);
+    component.save({ name: 'Alterado' });
+
+    expect(api.users).toHaveBeenCalledOnce();
+    expect(component.formError()).toBe(conflictMessage);
     fixture.destroy();
   });
 

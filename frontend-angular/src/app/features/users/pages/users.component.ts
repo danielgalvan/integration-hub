@@ -9,6 +9,7 @@ import { User, UserCreateResponse } from '../models/user.models';
 import { ConfirmationService } from '../../../shared/dialogs/confirmation.service';
 import { SecretDialogComponent } from '../../../shared/dialogs/secret-dialog.component';
 import { UsersApiService } from '../services/users-api.service';
+import { getApiErrorPayload } from '../../../core/http/api-error';
 import { UserFormComponent } from '../components/user-form.component';
 import { UserListComponent } from '../components/user-list.component';
 
@@ -76,7 +77,8 @@ export class UsersComponent {
       error: error => {
         this.saving.set(false);
         this.formError.set(this.message(error, 'Não foi possível salvar o usuário.'));
-        if (error.status === 409) this.load(true);
+        const apiErrorCode = getApiErrorPayload(error)?.code;
+        if (apiErrorCode === 'LAST_ACTIVE_ADMIN' || (!apiErrorCode && error.status === 409)) this.load(true);
       },
     });
   }
@@ -110,7 +112,8 @@ export class UsersComponent {
         next: () => { this.snack.open('Usuário excluído.', 'Fechar', { duration: 1800 }); this.load(); },
         error: error => {
           this.error.set(this.message(error, 'Não foi possível excluir o usuário.'));
-          if (error.status === 409) this.load(true);
+          const apiErrorCode = getApiErrorPayload(error)?.code;
+          if (apiErrorCode === 'LAST_ACTIVE_ADMIN' || (!apiErrorCode && error.status === 409)) this.load(true);
         },
       });
     });
@@ -129,8 +132,8 @@ export class UsersComponent {
     });
   }
 
-  private message(error: { error?: { message?: string }; status?: number }, fallback: string): string {
-    if (error.status === 403) return 'Você não possui permissão para realizar esta operação.';
-    return error.error?.message || fallback;
+  private message(error: unknown, fallback: string): string {
+    if (getApiErrorPayload(error)?.status === 403) return 'Você não possui permissão para realizar esta operação.';
+    return getApiErrorPayload(error)?.message || fallback;
   }
 }

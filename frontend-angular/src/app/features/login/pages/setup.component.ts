@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { catchError, distinctUntilChanged, map, Observable, of, switchMap } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { InitialAdminRequest } from '../../../core/models/setup.models';
+import { getApiErrorPayload } from '../../../core/http/api-error';
 
 type SetupStatus = 'checking' | 'available' | 'unavailable' | 'error';
 
@@ -123,7 +124,11 @@ export class SetupComponent {
         },
         error: error => {
           this.loading.set(false);
-          if (error.status === 409) {
+          const apiErrorCode = getApiErrorPayload(error)?.code;
+          if (
+            apiErrorCode === 'SETUP_ALREADY_COMPLETED'
+            || (!apiErrorCode && error.status === 409)
+          ) {
             this.clearSensitiveFields();
             this.navigateToLogin(submittedEnvironment, { setupConflict: true });
             return;
@@ -179,11 +184,12 @@ export class SetupComponent {
     });
   }
 
-  private submissionErrorMessage(error: { status?: number; error?: { message?: unknown } }): string {
+  private submissionErrorMessage(error: { status?: number }): string {
     if (error.status === 400) {
-      return typeof error.error?.message === 'string'
-        ? error.error.message
-        : 'Confira os dados informados e tente novamente.';
+      return getApiErrorPayload(error)?.message || 'Confira os dados informados e tente novamente.';
+    }
+    if (error.status === 409) {
+      return getApiErrorPayload(error)?.message || 'Não foi possível concluir a configuração inicial. Tente novamente.';
     }
     if (error.status === 403) {
       return 'A configuração inicial não foi autorizada. Verifique o token configurado.';

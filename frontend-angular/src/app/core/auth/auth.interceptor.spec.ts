@@ -1,10 +1,11 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authInterceptor, SKIP_AUTH, SKIP_AUTH_REDIRECT } from './auth.interceptor';
+import { apiErrorInterceptor } from '../http/api-error.interceptor';
 import { SessionService } from './session.service';
 
 describe('authInterceptor', () => {
@@ -17,7 +18,7 @@ describe('authInterceptor', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
       ],
@@ -47,17 +48,20 @@ describe('authInterceptor', () => {
   it('leaves the admin session intact for an endpoint API-key 401', () => {
     session.save({ token: 'jwt-token', tokenType: 'Bearer', expiresIn: 3600, passwordChangeRequired: false }, 'dev', 'Development');
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    let apiError: HttpErrorResponse | undefined;
     http.get('/api/public-endpoint', {
       context: new HttpContext().set(SKIP_AUTH_REDIRECT, true),
       headers: { 'X-API-Key': 'bad-key' },
-    }).subscribe({ error: () => undefined });
+    }).subscribe({ error: error => { apiError = error; } });
 
     const request = controller.expectOne('/api/public-endpoint');
     expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-token');
     expect(request.request.headers.get('X-API-Key')).toBe('bad-key');
-    request.flush({}, { status: 401, statusText: 'Unauthorized' });
+    request.flush({ code: 'INVALID_API_KEY', message: 'API Key inválida' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(session.token()).toBe('jwt-token');
+    expect(apiError?.status).toBe(401);
+    expect(apiError?.error).toMatchObject({ code: 'INVALID_API_KEY', message: 'API Key inválida' });
     expect(navigate).not.toHaveBeenCalled();
   });
 

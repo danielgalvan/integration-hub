@@ -281,6 +281,49 @@ describe('SetupComponent', () => {
     fixture.destroy();
   });
 
+  it('redireciona quando o erro informa SETUP_ALREADY_COMPLETED', () => {
+    api.createInitialAdmin.mockReturnValue(throwError(() => ({
+      status: 409,
+      error: { code: 'SETUP_ALREADY_COMPLETED', message: 'Setup já concluído.' },
+    })));
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { environment: 'cloud' },
+      state: { setupConflict: true },
+    });
+    expect(component.form.controls.password.value).toBe('');
+    expect(component.form.controls.setupToken.value).toBe('');
+    fixture.destroy();
+  });
+
+  it('mantém no formulário um HTTP 409 com outro código de negócio', () => {
+    const conflictMessage = 'O usuário já possui uma configuração incompatível.';
+    api.createInitialAdmin.mockReturnValue(throwError(() => ({
+      status: 409,
+      error: { code: 'RESOURCE_CONFLICT', message: conflictMessage },
+    })));
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.error()).toBe(conflictMessage);
+    expect(component.form.controls.password.value).toBe('secret1');
+    expect(component.form.controls.setupToken.value).toBe('s'.repeat(32));
+    fixture.destroy();
+  });
+
   it('shows submission errors without losing the form values', () => {
     api.createInitialAdmin.mockReturnValue(throwError(() => ({
       status: 400,

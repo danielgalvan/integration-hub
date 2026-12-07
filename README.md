@@ -1066,9 +1066,10 @@ npm run build
 Os testes Angular usam Vitest e o executor de testes do Angular CLI; cobrem
 sessão e guards, interceptor HTTP, login, serviços de API, formulários,
 validação dos parâmetros NUMBER/DATE/TIMESTAMP, chamada de endpoint e
-respostas concorrentes do histórico. Na revisão atual, `npm run lint` e
-`npm run build` passaram; `npm test` passou com 48 testes em 11 arquivos. O
-bundle inicial de produção ficou em 686,63 kB, abaixo do aviso de 750 kB.
+respostas concorrentes do histórico e o contrato padronizado de erros da API.
+Na validação da etapa 2.14, `npm run lint`, `npm test` (131 testes em 29
+arquivos) e `npm run build` passaram. O bundle inicial de produção ficou em
+693,88 kB, abaixo do aviso de 750 kB.
 
 ------------------------------------------------------------------------
 
