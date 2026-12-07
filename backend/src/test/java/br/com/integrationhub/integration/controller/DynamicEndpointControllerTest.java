@@ -3,7 +3,11 @@ package br.com.integrationhub.integration.controller;
 
 import br.com.integrationhub.exception.ApiErrorCode;
 import br.com.integrationhub.exception.BusinessException;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessExceptionStatusResolver;
 import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.ApiErrorFactory;
+import br.com.integrationhub.exception.GlobalExceptionHandler;
 
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.Execution;
@@ -652,6 +656,35 @@ class DynamicEndpointControllerTest {
         assertEquals(500, execution.getHttpStatus());
         assertEquals("IllegalStateException",
                 execution.getErrorType());
+    }
+
+    @Test
+    void auditStatusMatchesHttpStatusForBusinessConflict() {
+        Integration integration = createIntegration(1L, "/api/clientes", "NONE");
+        Endpoint endpoint = createEndpoint(10L, 1L, "/buscar");
+        configureRequest("/api/clientes/buscar");
+
+        when(integrationService.findBestMatchByRequestPath("/api/clientes/buscar"))
+                .thenReturn(Optional.of(integration));
+        when(endpointService.findByIntegrationIdAndPathAndMethod(1L, "/buscar", "GET"))
+                .thenReturn(Optional.of(endpoint));
+
+        BusinessConflictException exception = new BusinessConflictException(
+                ApiErrorCode.LAST_ACTIVE_ADMIN, "Conflito de negócio seguro");
+        when(dynamicEndpointService.executeGet(eq(endpoint), anyMap()))
+                .thenThrow(exception);
+
+        assertThrows(BusinessConflictException.class,
+                () -> controller.executeGet(request, Map.of()));
+
+        Execution execution = captureExecution();
+        var apiResponse = new GlobalExceptionHandler(new ApiErrorFactory())
+                .handleBusinessException(exception, request);
+
+        assertEquals(BusinessExceptionStatusResolver.resolve(exception).value(),
+                apiResponse.getStatusCode().value());
+        assertEquals(apiResponse.getStatusCode().value(), execution.getHttpStatus());
+        assertEquals("ERROR", execution.getExecutionStatus());
     }
 
     @Test

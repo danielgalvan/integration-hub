@@ -86,8 +86,11 @@ describe('integrationService', () => {
 
   it('usa a mensagem retornada pela API quando a geração falha', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
-      { message: 'A integração não está configurada para utilizar API Key' },
-      { ok: false },
+      {
+        code: 'RESOURCE_CONFLICT',
+        message: 'A integração não está configurada para utilizar API Key',
+      },
+      { ok: false, status: 409 },
     )))
 
     await expect(generateIntegrationApiKey(8)).rejects.toThrow(

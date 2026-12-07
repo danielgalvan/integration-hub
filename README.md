@@ -297,8 +297,11 @@ React e pelo Angular, que usam o status como fallback. Não use o texto de
 | 405 | `METHOD_NOT_ALLOWED` | Método HTTP não suportado pela rota |
 | 409 | `RESOURCE_CONFLICT`, `DUPLICATE_USERNAME`, `DUPLICATE_EMAIL`, `LAST_ACTIVE_ADMIN`, `SETUP_ALREADY_COMPLETED` | Conflitos de negócio, incluindo proteção do último administrador e setup concluído |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de conteúdo não suportado |
+| 429 | `TOO_MANY_REQUESTS` | Limite de requisições |
 | 500 | `DATABASE_ERROR`, `ENDPOINT_EXECUTION_ERROR`, `INTERNAL_ERROR` | Falha de banco não classificada como indisponibilidade, execução dinâmica ou erro interno inesperado |
-| 503 | `DATABASE_UNAVAILABLE` | Indisponibilidade de conexão identificada por causa JDBC confiável |
+| 502 | `BAD_GATEWAY` | Falha ao comunicar com serviço dependente |
+| 503 | `DATABASE_UNAVAILABLE`, `SERVICE_UNAVAILABLE` | `DATABASE_UNAVAILABLE` exige causa JDBC classificada; indisponibilidade genérica usa `SERVICE_UNAVAILABLE` |
+| 504 | `GATEWAY_TIMEOUT` | Tempo limite ao aguardar serviço dependente |
 
 O `GlobalExceptionHandler` trata as exceções de negócio tipadas
 (`BusinessValidationException`, `BusinessAuthenticationException`,
@@ -323,6 +326,29 @@ SQL, parâmetros, mensagens Oracle/JDBC, credenciais, tokens ou stack traces.
 Para endpoints dinâmicos, erros mantêm a resposta pública segura e o
 registro de execução com status, duração e classificação, sem alterar o
 formato de sucesso nem criar uma segunda auditoria.
+
+### Ajustes complementares no tratamento de erros — V2 2.14.1
+
+`ResponseStatusException` preserva seu status HTTP válido e produz um código
+e uma mensagem pública compatíveis com esse status. Apenas os headers
+`Allow`, `Retry-After`, `WWW-Authenticate` e `Accept` são propagados quando
+presentes; o motivo original da exceção não é devolvido. Status genéricos
+502, 503 e 504 usam `BAD_GATEWAY`, `SERVICE_UNAVAILABLE` e `GATEWAY_TIMEOUT`;
+`DATABASE_UNAVAILABLE` continua reservado a falhas de conexão classificadas.
+
+Validações de parâmetros de entrada retornam 400. Violações na validação do
+valor de retorno de um método e violações sem evidência de origem em uma
+entrada HTTP retornam 500 sem `fieldErrors`. `BusinessExceptionStatusResolver`
+é compartilhado pelo handler e pelo registro do histórico de endpoints
+dinâmicos, mantendo o status auditado igual ao status HTTP.
+
+React e Angular interpretam os erros por um catálogo local que associa código
+e status a mensagens públicas controladas. Códigos desconhecidos podem ser
+preservados para identificação programática, mas não liberam a mensagem
+recebida. Respostas legadas sem código preservam apenas mensagens conhecidas;
+as demais usam fallback contextual em 4xx e mensagens genéricas em 5xx.
+Erros por campo só são mantidos quando estrutura, nome e mensagem pertencem
+à lista segura; valores rejeitados e propriedades extras são descartados.
 
 ### Perfis
 
@@ -1164,6 +1190,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Tela de setup da primeira instalação (V2 2.13)
 ✓ Ajustes e equivalência da tela de setup (V2 2.13.1)
 ✓ Padronização das respostas de erro da API (V2 2.14)
+✓ Ajustes complementares no tratamento de erros (V2 2.14.1)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais
