@@ -358,6 +358,25 @@ describe('SetupPage', () => {
     expect(screen.getByLabelText('Token de configuração')).toHaveValue(VALID_TOKEN)
   })
 
+  it('não interpreta SETUP_ALREADY_COMPLETED quando o status não é HTTP 409', async () => {
+    setupService.createInitialAdmin.mockRejectedValue(Object.assign(
+      new Error('O serviço está temporariamente indisponível.'),
+      { status: 503, code: 'SETUP_ALREADY_COMPLETED' },
+    ))
+    const { onBack, onSuccess, onConflict } = renderSetup()
+    await waitForSetupForm()
+    fillSetupFields()
+
+    submitSetup()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível concluir a configuração inicial. Tente novamente.')
+    expect(onBack).not.toHaveBeenCalled()
+    expect(onConflict).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Senha')).toHaveValue('senha-segura')
+    expect(screen.getByLabelText('Token de configuração')).toHaveValue(VALID_TOKEN)
+  })
+
   it('mantém 403 corrigível na tela e permite nova tentativa', async () => {
     const forbidden = Object.assign(new Error('não exibir detalhes da configuração'), { status: 403 })
     setupService.createInitialAdmin

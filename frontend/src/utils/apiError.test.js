@@ -121,6 +121,13 @@ describe('apiError', () => {
     expect(error).not.toHaveProperty('code')
   })
 
+  it('preserva a mensagem legada segura de token de setup inválido', async () => {
+    const error = await createApiError(response(400, { message: 'Token inválido.' }), 'Falha local')
+
+    expect(error).toMatchObject({ status: 400, message: 'Token inválido.' })
+    expect(error).not.toHaveProperty('code')
+  })
+
   it('preserva apenas erros de campo conhecidos e descarta valores e propriedades extras', async () => {
     const error = await createApiError(response(400, {
       code: 'VALIDATION_ERROR',

@@ -158,8 +158,8 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
       onSuccess(submittedEnvironment)
     } catch (requestError) {
       if (!mountedRef.current) return
-      const setupAlreadyCompleted = requestError?.code === 'SETUP_ALREADY_COMPLETED'
-        || (!requestError?.code && requestError?.status === 409)
+      const setupAlreadyCompleted = requestError?.status === 409
+        && (requestError?.code === 'SETUP_ALREADY_COMPLETED' || !requestError?.code)
 
       if (setupAlreadyCompleted) {
         clearSensitiveFields()
