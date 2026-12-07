@@ -1,12 +1,11 @@
 package br.com.integrationhub.integration.service;
 
 import br.com.integrationhub.integration.model.Endpoint;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.repository.EndpointRepository;
 import br.com.integrationhub.integration.repository.IntegrationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -537,9 +536,9 @@ class EndpointServiceTest {
                         Optional.empty()
                 );
 
-        ResponseStatusException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        ResponseStatusException.class,
+                        ResourceNotFoundException.class,
                         () -> endpointService.update(
                                 99L,
                                 updated
@@ -547,13 +546,13 @@ class EndpointServiceTest {
                 );
 
         assertEquals(
-                HttpStatus.NOT_FOUND,
-                exception.getStatusCode()
+                "RESOURCE_NOT_FOUND",
+                exception.code().name()
         );
 
         assertEquals(
-                "Endpoint não encontrado",
-                exception.getReason()
+                "Endpoint não encontrado.",
+                exception.getMessage()
         );
 
         verify(endpointRepository)
@@ -597,22 +596,22 @@ class EndpointServiceTest {
                         Optional.empty()
                 );
 
-        ResponseStatusException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        ResponseStatusException.class,
+                        ResourceNotFoundException.class,
                         () -> endpointService.delete(
                                 99L
                         )
                 );
 
         assertEquals(
-                HttpStatus.NOT_FOUND,
-                exception.getStatusCode()
+                "RESOURCE_NOT_FOUND",
+                exception.code().name()
         );
 
         assertEquals(
-                "Endpoint não encontrado",
-                exception.getReason()
+                "Endpoint não encontrado.",
+                exception.getMessage()
         );
 
         verify(endpointRepository)
@@ -632,12 +631,12 @@ class EndpointServiceTest {
         when(integrationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
                 () -> endpointService.save(endpoint)
         );
 
-        assertEquals("Integração não encontrada: 99", exception.getMessage());
+        assertEquals("Integração não encontrada.", exception.getMessage());
         verify(endpointRepository, never()).save(endpoint);
     }
 

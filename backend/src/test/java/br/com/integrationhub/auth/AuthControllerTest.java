@@ -2,6 +2,8 @@ package br.com.integrationhub.auth;
 
 import br.com.integrationhub.config.SecurityConfig;
 import br.com.integrationhub.config.DataSourceProperties;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthenticationException;
 import br.com.integrationhub.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,12 +13,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.server.ResponseStatusException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpStatus.UNAUTHORIZED;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -150,6 +151,90 @@ class AuthControllerTest {
     }
 
     @Test
+    void deveRetornarErrosDeValidacaoSemValoresRejeitados() throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "username": "",
+                                          "password": "",
+                                          "environment": ""
+                                        }
+                                        """)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value(
+                        "Existem dados inválidos na requisição."))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(3))
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+        assertFalse(response.contains("\"value\""));
+    }
+
+    @Test
+    void deveRetornarJsonPadronizadoParaCorpoMalformado() throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"admin\",\"password\":\"nao-vazar\",")
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_JSON"))
+                .andExpect(jsonPath("$.message").value(
+                        "O corpo da requisição contém um JSON inválido."))
+                .andExpect(jsonPath("$.fieldErrors").doesNotExist())
+                .andReturn();
+
+        assertFalse(result.getResponse().getContentAsString().contains("nao-vazar"));
+    }
+
+    @Test
+    void deveInformarCampoComTipoIncompativelSemDevolverValor() throws Exception {
+        var result = mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "username": {"segredo": "nao-vazar"},
+                                          "password": "senha",
+                                          "environment": "dev"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("username"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value(
+                        "O valor informado possui tipo ou formato inválido."))
+                .andReturn();
+
+        assertFalse(result.getResponse().getContentAsString().contains("nao-vazar"));
+    }
+
+    @Test
+    void devePadronizarTipoDeConteudoNaoSuportado() throws Exception {
+        mockMvc.perform(
+                        post("/api/auth/login")
+                                .contentType(MediaType.TEXT_PLAIN)
+                                .content("texto simples")
+                )
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+    }
+
+    @Test
+    void devePadronizarMetodoHttpNaoPermitido() throws Exception {
+        mockMvc.perform(get("/api/auth/login"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+    }
+
+    @Test
     void deveRejeitarLoginSemPassword()
             throws Exception {
 
@@ -187,8 +272,13 @@ class AuthControllerTest {
                                         """)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(
                         jsonPath("$.message")
+                                .value("Existem dados inválidos na requisição.")
+                )
+                .andExpect(
+                        jsonPath("$.fieldErrors[0].message")
                                 .value("Ambiente é obrigatório")
                 );
     }
@@ -211,8 +301,13 @@ class AuthControllerTest {
                                         """)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(
                         jsonPath("$.message")
+                                .value("Existem dados inválidos na requisição.")
+                )
+                .andExpect(
+                        jsonPath("$.fieldErrors[0].message")
                                 .value("Ambiente é obrigatório")
                 );
     }
@@ -235,8 +330,13 @@ class AuthControllerTest {
                                         """)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(
                         jsonPath("$.message")
+                                .value("Existem dados inválidos na requisição.")
+                )
+                .andExpect(
+                        jsonPath("$.fieldErrors[0].message")
                                 .value("Usuário é obrigatório")
                 );
     }
@@ -259,8 +359,13 @@ class AuthControllerTest {
                                         """)
                 )
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(
                         jsonPath("$.message")
+                                .value("Existem dados inválidos na requisição.")
+                )
+                .andExpect(
+                        jsonPath("$.fieldErrors[0].message")
                                 .value("Senha é obrigatória")
                 );
     }
@@ -271,8 +376,8 @@ class AuthControllerTest {
 
         when(authService.login(any(LoginRequest.class)))
                 .thenThrow(
-                        new ResponseStatusException(
-                                UNAUTHORIZED,
+                        new BusinessAuthenticationException(
+                                ApiErrorCode.INVALID_CREDENTIALS,
                                 "Usuário ou senha inválidos"
                         )
                 );
@@ -319,8 +424,8 @@ class AuthControllerTest {
     void deveRetornarDadosDoUsuarioAutenticado()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("criador");
@@ -366,8 +471,8 @@ class AuthControllerTest {
     void deveAlterarSenha()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("admin");
@@ -425,8 +530,8 @@ class AuthControllerTest {
     void deveRejeitarNovaSenhaEmBranco()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("admin");
@@ -458,8 +563,8 @@ class AuthControllerTest {
     void deveRejeitarNovaSenhaComMenosDeSeisCaracteres()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("admin");
@@ -491,8 +596,8 @@ class AuthControllerTest {
     void deveAceitarNovaSenhaNoLimiteMinimoDaPolitica()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("admin");

@@ -1,5 +1,7 @@
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessValidationException;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.EndpointParameter;
 import org.springframework.beans.factory.annotation.Value;
@@ -110,7 +112,8 @@ public class DynamicEndpointService {
             if (parameter.isRequired()
                     && (value == null || value.isBlank())) {
 
-                throw new IllegalArgumentException(
+                throw new BusinessValidationException(
+                        ApiErrorCode.MISSING_PARAMETER,
                         "Parâmetro obrigatório não informado: "
                                 + parameter.getName()
                 );
@@ -172,7 +175,7 @@ public class DynamicEndpointService {
                     );
 
             default ->
-                    throw new IllegalArgumentException(
+                    throw new IllegalStateException(
                             "Tipo de parâmetro não suportado: "
                                     + type
                     );
@@ -188,7 +191,8 @@ public class DynamicEndpointService {
 
         } catch (NumberFormatException e) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Parâmetro "
                             + parameterName
                             + " deve ser numérico"
@@ -207,7 +211,8 @@ public class DynamicEndpointService {
 
         } catch (DateTimeParseException e) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Parâmetro "
                             + parameterName
                             + " deve estar no formato yyyy-MM-dd"
@@ -227,7 +232,8 @@ public class DynamicEndpointService {
 
         } catch (DateTimeParseException e) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PARAMETER,
                     "Parâmetro "
                             + parameterName
                             + " deve estar no formato yyyy-MM-dd'T'HH:mm:ss"
@@ -239,7 +245,8 @@ public class DynamicEndpointService {
 
         if (sql == null || sql.isBlank()) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "SQL do endpoint não informado"
             );
         }
@@ -248,7 +255,8 @@ public class DynamicEndpointService {
                 sql.trim().toLowerCase(Locale.ROOT);
 
         if (normalizedSql.contains(";")) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "SQL do endpoint não pode conter ponto e vírgula"
             );
         }
@@ -257,20 +265,23 @@ public class DynamicEndpointService {
                 || normalizedSql.contains("/*")
                 || normalizedSql.contains("*/")) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "SQL do endpoint não pode conter comentários"
             );
         }
 
         if (!normalizedSql.matches("(?s)^select\\b.*")) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "Endpoints GET permitem apenas comandos SELECT"
             );
         }
 
         if (normalizedSql.matches("(?s).*\\bfor\\s+update\\b.*")) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "Endpoints GET não permitem SELECT FOR UPDATE"
             );
         }

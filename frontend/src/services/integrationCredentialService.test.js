@@ -255,17 +255,21 @@ describe('integrationCredentialService', () => {
   it('usa a mensagem retornada pelo backend em caso de erro', async () => {
     apiFetch.mockResolvedValue({
       ok: false,
+      status: 404,
       json: vi.fn().mockResolvedValue({
+        code: 'RESOURCE_NOT_FOUND',
         message:
-          'Credencial não encontrada',
+          'Credencial não encontrada.',
       }),
     })
 
     await expect(
       getIntegrationCredentials(10),
-    ).rejects.toThrow(
-      'Credencial não encontrada',
-    )
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'RESOURCE_NOT_FOUND',
+      message: 'Credencial não encontrada.',
+    })
   })
 
   it('usa a mensagem padrão quando o backend não retorna json', async () => {

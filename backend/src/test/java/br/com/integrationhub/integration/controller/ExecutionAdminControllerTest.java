@@ -1,6 +1,8 @@
 
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ApiErrorFactory;
+import br.com.integrationhub.exception.GlobalExceptionHandler;
 import br.com.integrationhub.integration.model.Execution;
 import br.com.integrationhub.integration.service.ExecutionQueryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +40,7 @@ class ExecutionAdminControllerTest {
 
         mockMvc = MockMvcBuilders
                 .standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler(new ApiErrorFactory()))
                 .build();
 
         execution = new Execution();

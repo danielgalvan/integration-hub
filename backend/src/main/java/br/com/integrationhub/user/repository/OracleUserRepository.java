@@ -1,5 +1,6 @@
 package br.com.integrationhub.user.repository;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.model.User;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -191,9 +192,7 @@ public class OracleUserRepository implements UserRepository {
         );
 
         if (rows == 0) {
-            throw new IllegalArgumentException(
-                    "Usuário não encontrado"
-            );
+            throw new ResourceNotFoundException("Usuário não encontrado.");
         }
 
         return findById(user.id())

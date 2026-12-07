@@ -1,6 +1,8 @@
 
 package br.com.integrationhub.integration.repository;
 
+import br.com.integrationhub.exception.BusinessException;
+
 import br.com.integrationhub.integration.model.Integration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -369,7 +371,7 @@ class OracleIntegrationRepositoryTest {
     void deveRejeitarIndicadorLegadoInvalido() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessException.class,
                 () -> repository.updateLegacyApiKeyActive(8L, "X"));
 
         verify(jdbcTemplate, never()).update(
@@ -385,12 +387,12 @@ class OracleIntegrationRepositoryTest {
                 ArgumentMatchers.any(MapSqlParameterSource.class)
         )).thenReturn(0);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> repository.updateLegacyApiKeyActive(99L, "N"));
 
         assertEquals(
-                "Integração não encontrada: 99",
+                "Integração não encontrada.",
                 exception.getMessage());
     }
 

@@ -297,7 +297,10 @@ class SecurityConfigTest {
             throws Exception {
 
         mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.path").value("/api/auth/me"));
     }
 
     @Test
@@ -319,8 +322,8 @@ class SecurityConfigTest {
     @Test
     void deveBloquearTokenInvalido() throws Exception {
 
-        when(jwtService.isTokenValid("token-invalido"))
-                .thenReturn(false);
+        when(jwtService.validateToken("token-invalido"))
+                .thenReturn(JwtService.TokenValidation.INVALID);
 
         mockMvc.perform(
                         get("/api/integrations")
@@ -329,7 +332,24 @@ class SecurityConfigTest {
                                         "Bearer token-invalido"
                                 )
                 )
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    void deveRetornarTokenExpiradoComCodigoPadronizado() throws Exception {
+        when(jwtService.validateToken("token-expirado"))
+                .thenReturn(JwtService.TokenValidation.EXPIRED);
+
+        mockMvc.perform(
+                        get("/api/admin/executions")
+                                .header("Authorization", "Bearer token-expirado")
+                )
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"))
+                .andExpect(jsonPath("$.message").value(
+                        "Token expirado. Faça login novamente."));
     }
 
     /*
@@ -341,7 +361,8 @@ class SecurityConfigTest {
             throws Exception {
 
         mockMvc.perform(get("/api/users"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -373,7 +394,8 @@ class SecurityConfigTest {
                                         "Bearer token-criador"
                                 )
                 )
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
     @Test
@@ -894,8 +916,8 @@ class SecurityConfigTest {
     void deveBloquearTokenInvalidoNaConsultaDeExecucoes()
             throws Exception {
 
-        when(jwtService.isTokenValid("token-invalido"))
-                .thenReturn(false);
+        when(jwtService.validateToken("token-invalido"))
+                .thenReturn(JwtService.TokenValidation.INVALID);
 
         mockMvc.perform(
                         get("/api/admin/executions")
@@ -904,7 +926,8 @@ class SecurityConfigTest {
                                         "Bearer token-invalido"
                                 )
                 )
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
     }
 
     /*
@@ -916,8 +939,8 @@ class SecurityConfigTest {
             String username,
             String role) {
 
-        when(jwtService.isTokenValid(token))
-                .thenReturn(true);
+        when(jwtService.validateToken(token))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername(token))
                 .thenReturn(username);

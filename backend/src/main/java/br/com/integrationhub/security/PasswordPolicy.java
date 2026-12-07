@@ -1,5 +1,8 @@
 package br.com.integrationhub.security;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessValidationException;
+
 import java.util.Optional;
 
 public final class PasswordPolicy {
@@ -28,7 +31,10 @@ public final class PasswordPolicy {
                 case TOO_SHORT -> "A nova senha deve possuir no mínimo "
                         + MINIMUM_LENGTH + " caracteres";
             };
-            throw new IllegalArgumentException(message);
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_PASSWORD,
+                    message
+            );
         });
     }
 

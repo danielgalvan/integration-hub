@@ -338,7 +338,7 @@ public class OracleEndpointRepository implements EndpointRepository {
         try {
             return jsonMapper.writeValueAsString(parameters);
         } catch (JacksonException e) {
-            throw new IllegalArgumentException(
+            throw new IllegalStateException(
                     "Erro ao serializar parâmetros do endpoint",
                     e
             );
@@ -359,7 +359,7 @@ public class OracleEndpointRepository implements EndpointRepository {
                     }
             );
         } catch (JacksonException e) {
-            throw new IllegalArgumentException(
+            throw new IllegalStateException(
                     "Erro ao desserializar parâmetros do endpoint",
                     e
             );

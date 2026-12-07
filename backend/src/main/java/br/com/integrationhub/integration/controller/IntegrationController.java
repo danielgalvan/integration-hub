@@ -1,6 +1,7 @@
 
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.ApiKeyResponse;
 import br.com.integrationhub.integration.model.Integration;
 import br.com.integrationhub.integration.service.IntegrationService;
@@ -34,7 +35,8 @@ public class IntegrationController {
 
         return integrationService.findById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Integração não encontrada."));
     }
 
     @PostMapping

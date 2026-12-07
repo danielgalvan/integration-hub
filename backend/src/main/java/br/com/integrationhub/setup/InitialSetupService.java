@@ -4,10 +4,12 @@ import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.config.EnvironmentContext;
 import br.com.integrationhub.config.InitialSetupProperties;
 import br.com.integrationhub.config.InitialSetupProperties.EffectiveSettings;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthorizationException;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessValidationException;
 import br.com.integrationhub.user.service.UserService;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -55,8 +57,8 @@ public class InitialSetupService {
                 settings.getToken(),
                 request.setupToken()
         )) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
+            throw new BusinessAuthorizationException(
+                    ApiErrorCode.SETUP_NOT_AUTHORIZED,
                     SETUP_UNAVAILABLE_MESSAGE
             );
         }
@@ -71,7 +73,8 @@ public class InitialSetupService {
                     false
             );
             if (!created) {
-                throw new IllegalStateException(
+                throw new BusinessConflictException(
+                        ApiErrorCode.SETUP_ALREADY_COMPLETED,
                         "A configuração inicial já foi concluída"
                 );
             }
@@ -82,8 +85,8 @@ public class InitialSetupService {
 
     private void validateEnvironment(String environment) {
         if (dataSourceProperties.getConnection(environment) == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_ENVIRONMENT,
                     "Ambiente inválido"
             );
         }

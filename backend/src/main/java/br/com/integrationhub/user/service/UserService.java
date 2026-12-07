@@ -1,6 +1,10 @@
 package br.com.integrationhub.user.service;
 
 import br.com.integrationhub.security.PasswordPolicy;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.dto.UserCreateRequest;
 import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResponse;
@@ -185,7 +189,7 @@ public class UserService {
         userRepository.lockUserManagement();
         User current = userRepository.findById(id)
                 .orElseThrow(
-                        () -> new IllegalArgumentException(
+                        () -> new ResourceNotFoundException(
                                 "Usuário não encontrado"
                         )
                 );
@@ -230,7 +234,7 @@ public class UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(
-                        () -> new IllegalArgumentException(
+                        () -> new ResourceNotFoundException(
                                 "Usuário não encontrado"
                         )
                 );
@@ -254,7 +258,8 @@ public class UserService {
 
     private void ensureAnotherActiveAdministrator() {
         if (userRepository.countActiveAdministrators() <= 1) {
-            throw new IllegalStateException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.LAST_ACTIVE_ADMIN,
                     "Não é possível realizar esta operação. O ambiente deve possuir pelo menos um administrador ativo."
             );
         }
@@ -269,7 +274,7 @@ public class UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(
-                        () -> new IllegalArgumentException(
+                        () -> new ResourceNotFoundException(
                                 "Usuário não encontrado"
                         )
                 );
@@ -307,7 +312,7 @@ public class UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(
-                        () -> new IllegalArgumentException(
+                        () -> new ResourceNotFoundException(
                                 "Usuário não encontrado"
                         )
                 );
@@ -375,7 +380,8 @@ public class UserService {
         if (username == null
                 || username.isBlank()) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "Usuário é obrigatório"
             );
         }
@@ -384,7 +390,8 @@ public class UserService {
                 username.trim()
         )) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.DUPLICATE_USERNAME,
                     "Usuário já cadastrado"
             );
         }
@@ -404,7 +411,8 @@ public class UserService {
                 email.trim()
         )) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.DUPLICATE_EMAIL,
                     "E-mail já cadastrado"
             );
         }
@@ -422,7 +430,8 @@ public class UserService {
                         !user.id().equals(id)
                 )
                 .ifPresent(user -> {
-                    throw new IllegalArgumentException(
+                    throw new BusinessConflictException(
+                            ApiErrorCode.DUPLICATE_USERNAME,
                             "Usuário já cadastrado"
                     );
                 });
@@ -453,7 +462,8 @@ public class UserService {
                         );
 
         if (emailUsedByAnotherUser) {
-            throw new IllegalArgumentException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.DUPLICATE_EMAIL,
                     "E-mail já cadastrado"
             );
         }

@@ -1,6 +1,8 @@
 
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.BusinessException;
+
 import br.com.integrationhub.integration.model.ApiKeyResponse;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.Integration;
@@ -120,8 +122,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration(null);
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals("basePath é obrigatório", exception.getMessage());
@@ -134,8 +136,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration("   ");
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals("basePath é obrigatório", exception.getMessage());
@@ -148,8 +150,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration("/pedidos");
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals(
@@ -164,8 +166,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration("api/pedidos");
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals(
@@ -180,8 +182,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration("/api/pedidos/");
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals(
@@ -196,8 +198,8 @@ class IntegrationServiceTest {
 
         Integration integration = createIntegration("/api/meus pedidos");
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.save(integration));
 
         assertEquals(
@@ -335,12 +337,12 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.update(99L, integration));
 
         assertEquals(
-                "Integração não encontrada: 99",
+                "Integração não encontrada.",
                 exception.getMessage());
 
         verify(integrationRepository, never()).update(any(), any());
@@ -355,8 +357,8 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(12L))
                 .thenReturn(Optional.of(current));
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.update(12L, integration));
 
         assertEquals(
@@ -420,8 +422,8 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(12L))
                 .thenReturn(Optional.of(integration));
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.updateLegacyApiKeyActive(
                         12L, "X"));
 
@@ -442,7 +444,7 @@ class IntegrationServiceTest {
                 .thenReturn(Optional.of(integration));
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessException.class,
                 () -> integrationService.updateLegacyApiKeyActive(
                         12L, null));
 
@@ -456,13 +458,13 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.updateLegacyApiKeyActive(
                         99L, "N"));
 
         assertEquals(
-                "Integração não encontrada: 99",
+                "Integração não encontrada.",
                 exception.getMessage());
 
         verify(integrationRepository, never())
@@ -491,12 +493,12 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.delete(99L));
 
         assertEquals(
-                "Integração não encontrada: 99",
+                "Integração não encontrada.",
                 exception.getMessage());
 
         verify(integrationRepository, never()).deleteById(any());
@@ -514,8 +516,8 @@ class IntegrationServiceTest {
         when(endpointRepository.findByIntegrationId(12L))
                 .thenReturn(List.of(endpoint));
 
-        IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.delete(12L));
 
         assertEquals(
@@ -565,8 +567,8 @@ class IntegrationServiceTest {
         when(integrationRepository.findById(12L))
                 .thenReturn(Optional.of(integration));
 
-        IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
+        BusinessException exception = assertThrows(
+                BusinessException.class,
                 () -> integrationService.generateApiKey(12L));
 
         assertEquals(

@@ -116,7 +116,7 @@ function UsersPage() {
       await loadUsers()
       handleCloseForm()
     } catch (err) {
-      if (err?.status === 409) await loadUsers(true)
+      if (isLastActiveAdminError(err)) await loadUsers(true)
       setError(
         err?.message ||
           'Não foi possível salvar o usuário.',
@@ -188,7 +188,7 @@ function UsersPage() {
     } catch (err) {
       setUserToDelete(null)
 
-      if (err?.status === 409) await loadUsers(true)
+      if (isLastActiveAdminError(err)) await loadUsers(true)
 
       setError(
         err?.message ||
@@ -392,6 +392,11 @@ function UsersPage() {
       )}
     </section>
   )
+}
+
+function isLastActiveAdminError(error) {
+  return error?.code === 'LAST_ACTIVE_ADMIN'
+    || (!error?.code && error?.status === 409)
 }
 
 function getUserTypeLabel(type) {

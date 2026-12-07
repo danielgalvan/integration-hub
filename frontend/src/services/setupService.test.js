@@ -31,7 +31,11 @@ describe('setupService', () => {
     await expect(getSetupStatus('tenant-a')).resolves.toBe(false)
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    await expect(getSetupStatus('tenant-a')).rejects.toThrow('offline')
+    await expect(getSetupStatus('tenant-a')).rejects.toMatchObject({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'Não foi possível verificar a configuração inicial.',
+    })
   })
 
   it('não informa disponibilidade se a resposta HTTP falhar', async () => {
@@ -93,7 +97,10 @@ describe('setupService', () => {
 
   it('preserva o status HTTP do conflito para a tela de setup', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
-      { message: 'A configuração inicial já foi concluída.' },
+      {
+        code: 'SETUP_ALREADY_COMPLETED',
+        message: 'A configuração inicial já foi concluída.',
+      },
       { ok: false, status: 409 },
     )))
 
@@ -101,6 +108,7 @@ describe('setupService', () => {
       .rejects.toMatchObject({
         message: 'A configuração inicial já foi concluída.',
         status: 409,
+        code: 'SETUP_ALREADY_COMPLETED',
       })
   })
 

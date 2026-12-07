@@ -1,6 +1,9 @@
 
 package br.com.integrationhub.integration.repository;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Integration;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -248,8 +251,7 @@ public class OracleIntegrationRepository implements IntegrationRepository {
                 params);
 
         if (rows == 0) {
-            throw new IllegalArgumentException(
-                    "Integração não encontrada: " + id);
+            throw new ResourceNotFoundException("Integração não encontrada.");
         }
 
         return findById(id)
@@ -286,8 +288,7 @@ public class OracleIntegrationRepository implements IntegrationRepository {
                 params);
 
         if (rows == 0) {
-            throw new IllegalArgumentException(
-                    "Integração não encontrada: " + id);
+            throw new ResourceNotFoundException("Integração não encontrada.");
         }
 
         return findById(id)
@@ -302,7 +303,8 @@ public class OracleIntegrationRepository implements IntegrationRepository {
         if (!"S".equals(legacyApiKeyActive)
                 && !"N".equals(legacyApiKeyActive)) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "legacyApiKeyActive deve ser S ou N");
         }
 
@@ -326,8 +328,7 @@ public class OracleIntegrationRepository implements IntegrationRepository {
                 params);
 
         if (rows == 0) {
-            throw new IllegalArgumentException(
-                    "Integração não encontrada: " + id);
+            throw new ResourceNotFoundException("Integração não encontrada.");
         }
 
         return findById(id)
@@ -347,8 +348,7 @@ public class OracleIntegrationRepository implements IntegrationRepository {
                 Map.of("id", id));
 
         if (rows == 0) {
-            throw new IllegalArgumentException(
-                    "Integração não encontrada: " + id);
+            throw new ResourceNotFoundException("Integração não encontrada.");
         }
     }
 

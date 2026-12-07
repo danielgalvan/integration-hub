@@ -1,5 +1,6 @@
 package br.com.integrationhub.integration.controller;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.service.EndpointService;
 import jakarta.validation.Valid;
@@ -29,7 +30,8 @@ public class EndpointController {
 
         return endpointService.findById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Endpoint não encontrado."));
     }
 
     @GetMapping("/integration/{integrationId}")

@@ -13,7 +13,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
@@ -69,8 +68,8 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-valido");
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("admin");
@@ -110,8 +109,8 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-valido");
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("criador");
@@ -151,8 +150,8 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-valido");
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("consumidor");
@@ -192,8 +191,8 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-invalido");
 
-        when(jwtService.isTokenValid("token-invalido"))
-                .thenReturn(false);
+        when(jwtService.validateToken("token-invalido"))
+                .thenReturn(JwtService.TokenValidation.INVALID);
 
         filter.doFilter(request, response, filterChain);
 
@@ -225,14 +224,14 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    void deveRejeitarTipoUsuarioInvalido()
+    void deveTratarTipoUsuarioInvalidoComoTokenInvalido()
             throws Exception {
 
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-valido");
 
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-valido"))
                 .thenReturn("usuario");
@@ -242,14 +241,11 @@ class JwtAuthenticationFilterTest {
 
         mockConfiguredEnvironment();
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> filter.doFilter(
-                        request,
-                        response,
-                        filterChain
-                )
-        );
+        filter.doFilter(request, response, filterChain);
+        verify(request).setAttribute(
+                JwtAuthenticationFilter.AUTH_ERROR_CODE_ATTRIBUTE,
+                br.com.integrationhub.exception.ApiErrorCode.INVALID_TOKEN);
+        verify(filterChain).doFilter(request, response);
     }
 
     @Test
@@ -258,8 +254,8 @@ class JwtAuthenticationFilterTest {
 
         when(request.getHeader("Authorization"))
                 .thenReturn("Bearer token-valido");
-        when(jwtService.isTokenValid("token-valido"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-valido"))
+                .thenReturn(JwtService.TokenValidation.VALID);
         when(jwtService.getEnvironment("token-valido"))
                 .thenReturn("inexistente");
 

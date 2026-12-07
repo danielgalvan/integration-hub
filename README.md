@@ -246,6 +246,84 @@ Authorization: Bearer <token>
 `403 Forbidden` representa usuário autenticado sem permissão para a
 operação.
 
+### Contrato padronizado de erros — V2 2.14
+
+As respostas de erro preservam os campos existentes `timestamp`, `status`,
+`error`, `message` e `path`, e acrescentam `code`. `fieldErrors` é enviado
+quando a falha contém erros de validação por campo; o campo fica omitido nos
+demais casos.
+
+``` json
+{
+  "timestamp": "2026-12-06T20:00:00",
+  "status": 409,
+  "error": "Conflict",
+  "message": "Não é possível realizar esta operação. O ambiente deve possuir pelo menos um administrador ativo.",
+  "path": "/api/users/1",
+  "code": "LAST_ACTIVE_ADMIN"
+}
+```
+
+Erros de validação têm uma mensagem geral e mensagens seguras por campo. O
+backend não devolve os valores rejeitados:
+
+``` json
+{
+  "timestamp": "2026-12-06T20:00:00",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Existem dados inválidos na requisição.",
+  "path": "/api/setup/admin",
+  "code": "VALIDATION_ERROR",
+  "fieldErrors": [
+    { "field": "username", "message": "Usuário é obrigatório" }
+  ]
+}
+```
+
+Os clientes devem usar `code` para decisões de negócio e `status` para a
+classificação HTTP. Respostas legadas sem `code` continuam aceitas pelo
+React e pelo Angular, que usam o status como fallback. Não use o texto de
+`message` para decidir navegação ou estado da aplicação.
+
+#### Códigos implementados
+
+| HTTP | Códigos | Uso |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR`, `INVALID_REQUEST`, `INVALID_JSON`, `INVALID_PARAMETER`, `MISSING_PARAMETER`, `INVALID_ENVIRONMENT`, `INVALID_PASSWORD` | DTOs, JSON, parâmetros, ambiente e regras de entrada inválidas |
+| 401 | `AUTHENTICATION_REQUIRED`, `INVALID_CREDENTIALS`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_API_KEY` | Login, JWT ou API Key ausente/inválido/expirado |
+| 403 | `ACCESS_DENIED`, `SETUP_NOT_AUTHORIZED` | Usuário autenticado sem permissão ou setup não autorizado |
+| 404 | `RESOURCE_NOT_FOUND` | Integração, endpoint, credencial, usuário ou execução inexistente |
+| 405 | `METHOD_NOT_ALLOWED` | Método HTTP não suportado pela rota |
+| 409 | `RESOURCE_CONFLICT`, `DUPLICATE_USERNAME`, `DUPLICATE_EMAIL`, `LAST_ACTIVE_ADMIN`, `SETUP_ALREADY_COMPLETED` | Conflitos de negócio, incluindo proteção do último administrador e setup concluído |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de conteúdo não suportado |
+| 500 | `DATABASE_ERROR`, `ENDPOINT_EXECUTION_ERROR`, `INTERNAL_ERROR` | Falha de banco não classificada como indisponibilidade, execução dinâmica ou erro interno inesperado |
+| 503 | `DATABASE_UNAVAILABLE` | Indisponibilidade de conexão identificada por causa JDBC confiável |
+
+O `GlobalExceptionHandler` trata as exceções de negócio tipadas
+(`BusinessValidationException`, `BusinessAuthenticationException`,
+`BusinessAuthorizationException`, `BusinessConflictException` e
+`ResourceNotFoundException`) e centraliza sua classificação HTTP. Uma
+`IllegalStateException`, `IllegalArgumentException` ou outra exceção não
+classificada não vira automaticamente erro de cliente: falhas internas
+recebem `500 INTERNAL_ERROR` e mensagem pública segura.
+
+JSON malformado usa `INVALID_JSON`; incompatibilidade de tipo usa
+`INVALID_REQUEST` e identifica o campo sem repetir o conteúdo enviado.
+Validações de DTO podem retornar vários itens em `fieldErrors`. Os handlers
+de autenticação e autorização do Spring Security também serializam o mesmo
+formato e preservam os status e headers relevantes. A resposta de login
+mantém o indicador de troca obrigatória de senha; respostas de sucesso não
+foram alteradas.
+
+Falhas de banco retornam mensagens próprias para a operação. `503` é usado
+somente quando a indisponibilidade de conexão é identificada; os demais
+erros de persistência/consulta retornam `500`. Mensagens e logs não expõem
+SQL, parâmetros, mensagens Oracle/JDBC, credenciais, tokens ou stack traces.
+Para endpoints dinâmicos, erros mantêm a resposta pública segura e o
+registro de execução com status, duração e classificação, sem alterar o
+formato de sucesso nem criar uma segunda auditoria.
+
 ### Perfis
 
   Recurso                                Administrador   Criador   Consumidor

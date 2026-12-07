@@ -1,4 +1,5 @@
 import { apiFetch } from '../utils/api'
+import { throwApiError } from '../utils/apiError'
 
 export async function getIntegrations() {
   const response = await apiFetch(
@@ -6,9 +7,7 @@ export async function getIntegrations() {
   )
 
   if (!response.ok) {
-    throw new Error(
-      'Não foi possível carregar as integrações.',
-    )
+    await throwApiError(response, 'Não foi possível carregar as integrações.')
   }
 
   return response.json()
@@ -29,14 +28,7 @@ export async function createIntegration(
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível cadastrar a integração.',
-    )
+    await throwApiError(response, 'Não foi possível cadastrar a integração.')
   }
 
   return response.json()
@@ -58,14 +50,7 @@ export async function updateIntegration(
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível atualizar a integração.',
-    )
+    await throwApiError(response, 'Não foi possível atualizar a integração.')
   }
 
   return response.json()
@@ -82,14 +67,7 @@ export async function generateIntegrationApiKey(
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível gerar a API Key.',
-    )
+    await throwApiError(response, 'Não foi possível gerar a API Key.')
   }
 
   return response.json()
@@ -104,13 +82,6 @@ export async function deleteIntegration(id) {
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível excluir a integração.',
-    )
+    await throwApiError(response, 'Não foi possível excluir a integração.')
   }
 }

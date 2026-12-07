@@ -1,5 +1,6 @@
 
 import { apiFetch } from '../utils/api'
+import { throwApiError } from '../utils/apiError'
 
 const BASE_URL = '/api/admin/executions'
 
@@ -48,14 +49,7 @@ export async function getExecutions(filters = {}) {
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível carregar o histórico de execuções.',
-    )
+    await throwApiError(response, 'Não foi possível carregar o histórico de execuções.')
   }
 
   return response.json()
@@ -71,18 +65,10 @@ export async function getExecutionById(id) {
   )
 
   if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error('Execução não encontrada.')
-    }
-
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível carregar os detalhes da execução.',
-    )
+    const fallbackMessage = response.status === 404
+      ? 'Execução não encontrada.'
+      : 'Não foi possível carregar os detalhes da execução.'
+    await throwApiError(response, fallbackMessage)
   }
 
   return response.json()

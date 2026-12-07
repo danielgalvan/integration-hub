@@ -317,7 +317,10 @@ describe('SetupPage', () => {
   })
 
   it('retorna ao login em HTTP 409, limpa os campos e não informa sucesso', async () => {
-    const conflict = Object.assign(new Error('Texto variável do backend'), { status: 409 })
+    const conflict = Object.assign(new Error('Texto variável do backend'), {
+      status: 409,
+      code: 'SETUP_ALREADY_COMPLETED',
+    })
     setupService.createInitialAdmin.mockRejectedValue(conflict)
     const { onBack, onSuccess, onConflict } = renderSetup()
     await waitForSetupForm()
@@ -335,6 +338,24 @@ describe('SetupPage', () => {
     expect(screen.getByLabelText('Token de configuração')).toHaveValue('')
     expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'password')
     expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute('type', 'password')
+  })
+
+  it('não trata outros conflitos HTTP 409 como setup concluído', async () => {
+    setupService.createInitialAdmin.mockRejectedValue(Object.assign(
+      new Error('Conflito ao processar a operação.'),
+      { status: 409, code: 'RESOURCE_CONFLICT' },
+    ))
+    const { onBack, onSuccess, onConflict } = renderSetup()
+    await waitForSetupForm()
+    fillSetupFields()
+
+    submitSetup()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conflito ao processar a operação.')
+    expect(onBack).not.toHaveBeenCalled()
+    expect(onConflict).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Token de configuração')).toHaveValue(VALID_TOKEN)
   })
 
   it('mantém 403 corrigível na tela e permite nova tentativa', async () => {

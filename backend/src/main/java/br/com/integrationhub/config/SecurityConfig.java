@@ -3,10 +3,14 @@ package br.com.integrationhub.config;
 
 import br.com.integrationhub.security.JwtAuthenticationFilter;
 import br.com.integrationhub.security.JwtService;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.ApiErrorResponseWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,17 +21,21 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@Import(br.com.integrationhub.exception.ApiErrorConfiguration.class)
 public class SecurityConfig {
 
     private final JwtService jwtService;
     private final DataSourceProperties dataSourceProperties;
+    private final ApiErrorResponseWriter errorResponseWriter;
 
     public SecurityConfig(
             JwtService jwtService,
-            DataSourceProperties dataSourceProperties) {
+            DataSourceProperties dataSourceProperties,
+            ApiErrorResponseWriter errorResponseWriter) {
 
         this.jwtService = jwtService;
         this.dataSourceProperties = dataSourceProperties;
+        this.errorResponseWriter = errorResponseWriter;
     }
 
     @Bean
@@ -60,19 +68,19 @@ public class SecurityConfig {
                                 (request,
                                  response,
                                  authException) ->
-                                        response.setStatus(
-                                                HttpServletResponse
-                                                        .SC_UNAUTHORIZED
-                                        )
+                                        writeAuthenticationError(request, response)
                         )
 
                         .accessDeniedHandler(
                                 (request,
                                  response,
                                  accessDeniedException) ->
-                                        response.setStatus(
-                                                HttpServletResponse
-                                                        .SC_FORBIDDEN
+                                        errorResponseWriter.write(
+                                                request,
+                                                response,
+                                                HttpStatus.FORBIDDEN,
+                                                ApiErrorCode.ACCESS_DENIED,
+                                                "Acesso não autorizado."
                                         )
                         )
                 )
@@ -343,5 +351,28 @@ public class SecurityConfig {
                 )
 
                 .build();
+    }
+
+    private void writeAuthenticationError(
+            jakarta.servlet.http.HttpServletRequest request,
+            HttpServletResponse response
+    ) throws java.io.IOException {
+        Object attribute = request.getAttribute(
+                JwtAuthenticationFilter.AUTH_ERROR_CODE_ATTRIBUTE);
+        ApiErrorCode code = attribute instanceof ApiErrorCode apiErrorCode
+                ? apiErrorCode
+                : ApiErrorCode.AUTHENTICATION_REQUIRED;
+        String message = switch (code) {
+            case TOKEN_EXPIRED -> "Token expirado. Faça login novamente.";
+            case INVALID_TOKEN -> "Token inválido. Faça login novamente.";
+            default -> "Autenticação necessária.";
+        };
+        errorResponseWriter.write(
+                request,
+                response,
+                HttpStatus.UNAUTHORIZED,
+                code,
+                message
+        );
     }
 }

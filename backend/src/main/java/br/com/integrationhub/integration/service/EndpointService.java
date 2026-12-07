@@ -1,11 +1,10 @@
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.repository.EndpointRepository;
 import br.com.integrationhub.integration.repository.IntegrationRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -69,9 +68,8 @@ public class EndpointService {
 
         Endpoint existing = endpointRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Endpoint não encontrado"
+                        new ResourceNotFoundException(
+                                "Endpoint não encontrado."
                         )
                 );
 
@@ -104,9 +102,8 @@ public class EndpointService {
 
         Endpoint endpoint = endpointRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Endpoint não encontrado"
+                        new ResourceNotFoundException(
+                                "Endpoint não encontrado."
                         )
                 );
 
@@ -118,9 +115,7 @@ public class EndpointService {
         if (integrationId == null
                 || integrationRepository.findById(integrationId).isEmpty()) {
 
-            throw new IllegalArgumentException(
-                    "Integração não encontrada: " + integrationId
-            );
+            throw new ResourceNotFoundException("Integração não encontrada.");
         }
     }
 }

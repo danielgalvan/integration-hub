@@ -47,19 +47,30 @@ describe('userService', () => {
   })
 
   it('informa falta de permissão ao resetar senha', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(null, { ok: false, status: 403 })))
-    await expect(resetUserPassword(10)).rejects.toThrow('Você não possui permissão')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
+      code: 'ACCESS_DENIED',
+      message: 'Acesso não autorizado.',
+    }, { ok: false, status: 403 })))
+    await expect(resetUserPassword(10)).rejects.toMatchObject({
+      status: 403,
+      code: 'ACCESS_DENIED',
+      message: 'Acesso não autorizado.',
+    })
   })
 
   it('preserva o status e a mensagem do conflito de negócio', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
-      { message: 'O ambiente deve possuir pelo menos um administrador ativo.' },
+      {
+        code: 'LAST_ACTIVE_ADMIN',
+        message: 'O ambiente deve possuir pelo menos um administrador ativo.',
+      },
       { ok: false, status: 409 },
     )))
 
     await expect(deleteUser(10)).rejects.toMatchObject({
       message: 'O ambiente deve possuir pelo menos um administrador ativo.',
       status: 409,
+      code: 'LAST_ACTIVE_ADMIN',
     })
   })
 

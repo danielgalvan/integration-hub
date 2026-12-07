@@ -1,12 +1,13 @@
 package br.com.integrationhub.auth;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthenticationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.security.JwtService;
 import br.com.integrationhub.user.model.User;
 import br.com.integrationhub.user.service.UserService;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -29,13 +30,13 @@ public class AuthService {
         User user = userService.findByUsername(
                 request.username())
                 .orElseThrow(
-                        () -> new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
+                        () -> new BusinessAuthenticationException(
+                                ApiErrorCode.INVALID_CREDENTIALS,
                                 "Usuário ou senha inválidos"));
 
         if (!"A".equals(user.status())) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessAuthenticationException(
+                    ApiErrorCode.INVALID_CREDENTIALS,
                     "Usuário ou senha inválidos");
         }
 
@@ -44,8 +45,8 @@ public class AuthService {
                 user);
 
         if (!validPassword) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessAuthenticationException(
+                    ApiErrorCode.INVALID_CREDENTIALS,
                     "Usuário ou senha inválidos");
         }
 
@@ -67,9 +68,8 @@ public class AuthService {
 
         User user = userService.findByUsername(username)
                 .orElseThrow(
-                        () -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Usuário não encontrado"));
+                        () -> new ResourceNotFoundException(
+                                "Usuário não encontrado."));
 
         userService.changePassword(
                 user.id(),
@@ -81,9 +81,8 @@ public class AuthService {
 
         User user = userService.findByUsername(username)
                 .orElseThrow(
-                        () -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Usuário não encontrado"));
+                        () -> new ResourceNotFoundException(
+                                "Usuário não encontrado."));
 
         return new AuthenticatedUserResponse(
                 user.id(),

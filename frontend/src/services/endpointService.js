@@ -1,4 +1,5 @@
 import { apiFetch } from '../utils/api'
+import { throwApiError } from '../utils/apiError'
 
 export async function getEndpointsByIntegration(
   integrationId,
@@ -8,14 +9,7 @@ export async function getEndpointsByIntegration(
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível carregar os endpoints da integração.',
-    )
+    await throwApiError(response, 'Não foi possível carregar os endpoints da integração.')
   }
 
   return response.json()
@@ -34,14 +28,7 @@ export async function createEndpoint(endpoint) {
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível cadastrar o endpoint.',
-    )
+    await throwApiError(response, 'Não foi possível cadastrar o endpoint.')
   }
 
   return response.json()
@@ -63,14 +50,7 @@ export async function updateEndpoint(
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível atualizar o endpoint.',
-    )
+    await throwApiError(response, 'Não foi possível atualizar o endpoint.')
   }
 
   return response.json()
@@ -85,14 +65,7 @@ export async function deleteEndpoint(id) {
   )
 
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    throw new Error(
-      error?.message ||
-        'Não foi possível excluir o endpoint.',
-    )
+    await throwApiError(response, 'Não foi possível excluir o endpoint.')
   }
 }
 
@@ -139,10 +112,11 @@ export async function executeEndpoint(
 
   const startedAt = performance.now()
 
-  try {
-    const response = await apiFetch(path, {
+  const response = await apiFetch(path, {
       method: 'GET',
       headers,
+      handleUnauthorized: false,
+      networkErrorMessage: 'Não foi possível executar o endpoint.',
     })
 
     const duration = Math.round(
@@ -164,17 +138,20 @@ export async function executeEndpoint(
       data = await response.text()
     }
 
-    return {
-      success: response.ok,
-      status: response.status,
-      statusText: response.statusText,
-      url: path,
-      duration,
-      data,
-    }
-  } catch {
-    throw new Error(
-      'Não foi possível executar o endpoint.',
-    )
+  const result = {
+    success: response.ok,
+    status: response.status,
+    statusText: response.statusText,
+    url: path,
+    duration,
+    data,
   }
+
+  if (data && typeof data === 'object') {
+    if (typeof data.code === 'string') result.code = data.code
+    if (typeof data.message === 'string') result.message = data.message
+    if (Array.isArray(data.fieldErrors)) result.fieldErrors = data.fieldErrors
+  }
+
+  return result
 }

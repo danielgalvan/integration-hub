@@ -2,6 +2,7 @@ package br.com.integrationhub.security;
 
 import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.config.EnvironmentContext;
+import br.com.integrationhub.exception.ApiErrorCode;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +17,9 @@ import java.util.List;
 
 public class JwtAuthenticationFilter
         extends OncePerRequestFilter {
+
+    public static final String AUTH_ERROR_CODE_ATTRIBUTE =
+            "integrationHub.authenticationErrorCode";
 
     private final JwtService jwtService;
     private final DataSourceProperties dataSourceProperties;
@@ -56,7 +60,16 @@ public class JwtAuthenticationFilter
             String token =
                     authorizationHeader.substring(7);
 
-            if (!jwtService.isTokenValid(token)) {
+            JwtService.TokenValidation tokenValidation =
+                    jwtService.validateToken(token);
+
+            if (tokenValidation != JwtService.TokenValidation.VALID) {
+                request.setAttribute(
+                        AUTH_ERROR_CODE_ATTRIBUTE,
+                        tokenValidation == JwtService.TokenValidation.EXPIRED
+                                ? ApiErrorCode.TOKEN_EXPIRED
+                                : ApiErrorCode.INVALID_TOKEN
+                );
 
                 filterChain.doFilter(
                         request,
@@ -82,6 +95,11 @@ public class JwtAuthenticationFilter
             if (dataSourceProperties
                     .getConnection(environment) == null) {
 
+                request.setAttribute(
+                        AUTH_ERROR_CODE_ATTRIBUTE,
+                        ApiErrorCode.INVALID_TOKEN
+                );
+
                 filterChain.doFilter(
                         request,
                         response
@@ -98,8 +116,17 @@ public class JwtAuthenticationFilter
                     environment
             );
 
-            String authority =
-                    mapAuthority(role);
+            String authority;
+            try {
+                authority = mapAuthority(role);
+            } catch (IllegalArgumentException exception) {
+                request.setAttribute(
+                        AUTH_ERROR_CODE_ATTRIBUTE,
+                        ApiErrorCode.INVALID_TOKEN
+                );
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(

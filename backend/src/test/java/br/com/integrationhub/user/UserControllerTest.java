@@ -1,5 +1,7 @@
 package br.com.integrationhub.user;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessConflictException;
 import br.com.integrationhub.config.SecurityConfig;
 import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.security.JwtService;
@@ -352,7 +354,10 @@ class UserControllerTest {
     void deveRetornarConflictComMensagemDeNegocioAoExcluirUltimoAdministrador()
             throws Exception {
         String message = "Não é possível realizar esta operação. O ambiente deve possuir pelo menos um administrador ativo.";
-        doThrow(new IllegalStateException(message))
+        doThrow(new BusinessConflictException(
+                ApiErrorCode.LAST_ACTIVE_ADMIN,
+                message
+        ))
                 .when(userService).delete(1L);
 
         mockAdminToken();
@@ -362,6 +367,7 @@ class UserControllerTest {
                                 .header("Authorization", "Bearer token-admin")
                 )
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LAST_ACTIVE_ADMIN"))
                 .andExpect(jsonPath("$.message").value(message))
                 .andExpect(jsonPath("$.path").value("/api/users/1"));
     }
@@ -393,8 +399,8 @@ class UserControllerTest {
 
     private void mockAdminToken() {
 
-        when(jwtService.isTokenValid("token-admin"))
-                .thenReturn(true);
+        when(jwtService.validateToken("token-admin"))
+                .thenReturn(JwtService.TokenValidation.VALID);
 
         when(jwtService.getUsername("token-admin"))
                 .thenReturn("admin");

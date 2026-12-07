@@ -158,6 +158,7 @@ describe('executionService', () => {
           ok: false,
           status: 400,
           data: {
+            code: 'INVALID_PARAMETER',
             message: 'Número da página inválido',
           },
         }),
@@ -165,9 +166,11 @@ describe('executionService', () => {
 
       await expect(
         getExecutions({ page: -1 }),
-      ).rejects.toThrow(
-        'Número da página inválido',
-      )
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'INVALID_PARAMETER',
+        message: 'Número da página inválido',
+      })
     })
 
     it('deve utilizar mensagem padrão quando a API não informar o erro', async () => {

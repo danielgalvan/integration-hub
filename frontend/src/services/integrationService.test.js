@@ -10,6 +10,7 @@ import {
 function response(body, options = {}) {
   return {
     ok: options.ok ?? true,
+    status: options.status ?? 200,
     json: vi.fn().mockResolvedValue(body),
   }
 }
@@ -56,13 +57,15 @@ describe('integrationService', () => {
 
   it('usa a mensagem retornada pela API quando a exclusão falha', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(
-      { message: 'A integração possui endpoints vinculados' },
-      { ok: false },
+      { code: 'RESOURCE_CONFLICT', message: 'A integração possui endpoints vinculados' },
+      { ok: false, status: 409 },
     )))
 
-    await expect(deleteIntegration(8)).rejects.toThrow(
-      'A integração possui endpoints vinculados',
-    )
+    await expect(deleteIntegration(8)).rejects.toMatchObject({
+      status: 409,
+      code: 'RESOURCE_CONFLICT',
+      message: 'A integração possui endpoints vinculados',
+    })
   })
 
   it('gera API Key para a integração informada', async () => {

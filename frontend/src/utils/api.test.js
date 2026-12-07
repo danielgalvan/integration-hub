@@ -50,5 +50,26 @@ describe('apiFetch', () => {
     expect(unauthorized).toHaveBeenCalledOnce()
     window.removeEventListener('ihub:unauthorized', unauthorized)
   })
+
+  it('não encerra a sessão por HTTP 401 de uma execução com API Key', async () => {
+    saveAuth({
+      token: 'jwt-token',
+      role: 'A',
+      environment: 'DEVELOPMENT',
+      passwordChangeRequired: false,
+    })
+    const unauthorized = vi.fn()
+    window.addEventListener('ihub:unauthorized', unauthorized)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 401 }))
+
+    await apiFetch('/api/clientes/buscar', {
+      headers: { 'X-API-Key': 'invalid-key' },
+      handleUnauthorized: false,
+    })
+
+    expect(sessionStorage.getItem('ihub_token')).toBe('jwt-token')
+    expect(unauthorized).not.toHaveBeenCalled()
+    window.removeEventListener('ihub:unauthorized', unauthorized)
+  })
 })
 

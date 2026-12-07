@@ -1,5 +1,7 @@
 package br.com.integrationhub.security;
 
+import br.com.integrationhub.exception.BusinessValidationException;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,8 +27,8 @@ class PasswordPolicyTest {
                 PasswordPolicy.violationFor("   ").orElseThrow()
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> PasswordPolicy.validateNewPassword("")
         );
         assertEquals("Nova senha é obrigatória", exception.getMessage());
@@ -39,8 +41,8 @@ class PasswordPolicyTest {
                 PasswordPolicy.violationFor("12345").orElseThrow()
         );
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> PasswordPolicy.validateNewPassword("12345")
         );
         assertEquals(

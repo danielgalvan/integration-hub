@@ -1,42 +1,9 @@
-import { getToken } from '../utils/authStorage'
+import { apiFetch } from '../utils/api'
+import { throwApiError } from '../utils/apiError'
 
-const API_URL = ''
-
-function getHeaders() {
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${getToken()}`,
-  }
-}
-
-async function handleResponse(response) {
-  if (response.status === 401) {
-    window.dispatchEvent(
-      new Event('ihub:unauthorized'),
-    )
-
-    throw new Error(
-      'Sua sessão expirou. Faça login novamente.',
-    )
-  }
-
-  if (response.status === 403) {
-    throw new Error(
-      'Você não possui permissão para realizar esta operação.',
-    )
-  }
-
+async function handleResponse(response, fallbackMessage) {
   if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => null)
-
-    const failure = new Error(
-      error?.message ||
-        'Não foi possível concluir a operação.',
-    )
-    failure.status = response.status
-    throw failure
+    await throwApiError(response, fallbackMessage)
   }
 
   if (response.status === 204) {
@@ -47,66 +14,58 @@ async function handleResponse(response) {
 }
 
 export async function getUsers() {
-  const response = await fetch(
-    `${API_URL}/api/users`,
-    {
-      method: 'GET',
-      headers: getHeaders(),
-    },
-  )
+  const response = await apiFetch('/api/users')
 
-  return handleResponse(response)
+  return handleResponse(response, 'Não foi possível carregar os usuários.')
 }
 
 export async function createUser(user) {
-  const response = await fetch(
-    `${API_URL}/api/users`,
+  const response = await apiFetch(
+    '/api/users',
     {
       method: 'POST',
-      headers: getHeaders(),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(user),
     },
   )
 
-  return handleResponse(response)
+  return handleResponse(response, 'Não foi possível criar o usuário.')
 }
 
 export async function updateUser(
   id,
   user,
 ) {
-  const response = await fetch(
-    `${API_URL}/api/users/${id}`,
+  const response = await apiFetch(
+    `/api/users/${id}`,
     {
       method: 'PUT',
-      headers: getHeaders(),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(user),
     },
   )
 
-  return handleResponse(response)
+  return handleResponse(response, 'Não foi possível atualizar o usuário.')
 }
 
 export async function deleteUser(id) {
-  const response = await fetch(
-    `${API_URL}/api/users/${id}`,
+  const response = await apiFetch(
+    `/api/users/${id}`,
     {
       method: 'DELETE',
-      headers: getHeaders(),
     },
   )
 
-  return handleResponse(response)
+  return handleResponse(response, 'Não foi possível excluir o usuário.')
 }
 
 export async function resetUserPassword(id) {
-  const response = await fetch(
-    `${API_URL}/api/users/${id}/reset-password`,
+  const response = await apiFetch(
+    `/api/users/${id}/reset-password`,
     {
       method: 'POST',
-      headers: getHeaders(),
     },
   )
 
-  return handleResponse(response)
+  return handleResponse(response, 'Não foi possível resetar a senha.')
 }

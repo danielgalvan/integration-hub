@@ -4,13 +4,15 @@ import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.config.EnvironmentContext;
 import br.com.integrationhub.config.InitialSetupProperties;
 import br.com.integrationhub.config.InitialSetupProperties.EnvironmentOverride;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthorizationException;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessValidationException;
 import br.com.integrationhub.user.service.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -101,12 +103,12 @@ class InitialSetupServiceTest {
 
     @Test
     void rejeitaAmbienteNaoConfiguradoSemConsultarOBanco() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessValidationException exception = assertThrows(
+                BusinessValidationException.class,
                 () -> setupService.status("tenant-unknown")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(ApiErrorCode.INVALID_ENVIRONMENT, exception.code());
         verify(userService, never()).count();
     }
 
@@ -116,12 +118,12 @@ class InitialSetupServiceTest {
         override.setToken("");
         setupProperties.setEnvironments(Map.of("tenant-a", override));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessAuthorizationException exception = assertThrows(
+                BusinessAuthorizationException.class,
                 () -> setupService.createAdministrator(request("tenant-a", GLOBAL_TOKEN))
         );
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        assertEquals(ApiErrorCode.SETUP_NOT_AUTHORIZED, exception.code());
         verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), anyString(), anyString(), anyBoolean()
         );
@@ -146,15 +148,15 @@ class InitialSetupServiceTest {
     @Test
     void tokenIncorretoRetornaErroGenericoEnaoAcessaBanco() {
         String submittedToken = "B".repeat(44);
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessAuthorizationException exception = assertThrows(
+                BusinessAuthorizationException.class,
                 () -> setupService.createAdministrator(
                         request("tenant-a", submittedToken)
                 )
         );
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
-        assertFalse(exception.getReason().contains(submittedToken));
+        assertEquals(ApiErrorCode.SETUP_NOT_AUTHORIZED, exception.code());
+        assertFalse(exception.getMessage().contains(submittedToken));
         verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), anyString(), anyString(), anyBoolean()
         );
@@ -166,12 +168,12 @@ class InitialSetupServiceTest {
         override.setToken("C".repeat(44));
         setupProperties.setEnvironments(Map.of("tenant-b", override));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        BusinessAuthorizationException exception = assertThrows(
+                BusinessAuthorizationException.class,
                 () -> setupService.createAdministrator(request("tenant-b", GLOBAL_TOKEN))
         );
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        assertEquals(ApiErrorCode.SETUP_NOT_AUTHORIZED, exception.code());
     }
 
     @Test
@@ -180,14 +182,15 @@ class InitialSetupServiceTest {
                 "admin", "Administradora", "admin@example.test", "senha-inicial", false
         )).thenReturn(false);
 
-        IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
+        BusinessConflictException exception = assertThrows(
+                BusinessConflictException.class,
                 () -> setupService.createAdministrator(
                         request("tenant-a", GLOBAL_TOKEN)
                 )
         );
 
         assertEquals("A configuração inicial já foi concluída", exception.getMessage());
+        assertEquals(ApiErrorCode.SETUP_ALREADY_COMPLETED, exception.code());
         assertNull(EnvironmentContext.get());
     }
 

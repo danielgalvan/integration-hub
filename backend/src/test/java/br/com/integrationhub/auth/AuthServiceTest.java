@@ -1,6 +1,9 @@
 package br.com.integrationhub.auth;
 
 import br.com.integrationhub.security.JwtService;
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessAuthenticationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.model.User;
 import br.com.integrationhub.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -212,9 +215,9 @@ class AuthServiceTest {
         when(userService.findByUsername("outro"))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException exception =
+        BusinessAuthenticationException exception =
                 assertThrows(
-                        ResponseStatusException.class,
+                        BusinessAuthenticationException.class,
                         () -> authService.login(
                                 new LoginRequest(
                                         "outro",
@@ -224,10 +227,7 @@ class AuthServiceTest {
                         )
                 );
 
-        assertEquals(
-                401,
-                exception.getStatusCode().value()
-        );
+        assertEquals(ApiErrorCode.INVALID_CREDENTIALS, exception.code());
     }
 
     @Test
@@ -243,9 +243,9 @@ class AuthServiceTest {
         when(userService.findByUsername("admin"))
                 .thenReturn(Optional.of(user));
 
-        ResponseStatusException exception =
+        BusinessAuthenticationException exception =
                 assertThrows(
-                        ResponseStatusException.class,
+                        BusinessAuthenticationException.class,
                         () -> authService.login(
                                 new LoginRequest(
                                         "admin",
@@ -255,10 +255,7 @@ class AuthServiceTest {
                         )
                 );
 
-        assertEquals(
-                401,
-                exception.getStatusCode().value()
-        );
+        assertEquals(ApiErrorCode.INVALID_CREDENTIALS, exception.code());
     }
 
     @Test
@@ -281,9 +278,9 @@ class AuthServiceTest {
                 )
         ).thenReturn(false);
 
-        ResponseStatusException exception =
+        BusinessAuthenticationException exception =
                 assertThrows(
-                        ResponseStatusException.class,
+                        BusinessAuthenticationException.class,
                         () -> authService.login(
                                 new LoginRequest(
                                         "admin",
@@ -293,10 +290,7 @@ class AuthServiceTest {
                         )
                 );
 
-        assertEquals(
-                401,
-                exception.getStatusCode().value()
-        );
+        assertEquals(ApiErrorCode.INVALID_CREDENTIALS, exception.code());
     }
 
     @Test
@@ -372,18 +366,15 @@ class AuthServiceTest {
         when(userService.findByUsername("inexistente"))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
                 () -> authService.changePassword(
                         "inexistente",
                         "novaSenha"
                 )
         );
 
-        assertEquals(
-                404,
-                exception.getStatusCode().value()
-        );
+        assertEquals(ApiErrorCode.RESOURCE_NOT_FOUND, exception.code());
     }
 
     @Test
@@ -415,12 +406,12 @@ class AuthServiceTest {
         when(userService.findByUsername("inexistente"))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
                 () -> authService.getAuthenticatedUser("inexistente")
         );
 
-        assertEquals(404, exception.getStatusCode().value());
+        assertEquals(ApiErrorCode.RESOURCE_NOT_FOUND, exception.code());
     }
 
     private User createUser(

@@ -1,5 +1,6 @@
 package br.com.integrationhub.user.controller;
 
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.dto.UserCreateRequest;
 import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResetPasswordResponse;
@@ -18,7 +19,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -53,9 +53,8 @@ public class UserController {
 
         User user = userService.findById(id)
                 .orElseThrow(
-                        () -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Usuário não encontrado"
+                        () -> new ResourceNotFoundException(
+                                "Usuário não encontrado."
                         )
                 );
 

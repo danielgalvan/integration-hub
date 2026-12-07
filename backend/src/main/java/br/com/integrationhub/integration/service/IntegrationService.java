@@ -1,6 +1,10 @@
 
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.ApiErrorCode;
+import br.com.integrationhub.exception.BusinessConflictException;
+import br.com.integrationhub.exception.BusinessValidationException;
+import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.integration.model.ApiKeyResponse;
 import br.com.integrationhub.integration.model.Integration;
 import br.com.integrationhub.integration.repository.EndpointRepository;
@@ -75,8 +79,8 @@ public class IntegrationService {
 
         Integration current = integrationRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Integração não encontrada: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Integração não encontrada."));
 
         validateBasePath(
                 integration.getBasePath());
@@ -109,13 +113,14 @@ public class IntegrationService {
 
         integrationRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Integração não encontrada: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Integração não encontrada."));
 
         if (!"S".equals(legacyApiKeyActive)
                 && !"N".equals(legacyApiKeyActive)) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "legacyApiKeyActive deve ser S ou N");
         }
 
@@ -130,13 +135,14 @@ public class IntegrationService {
 
         Integration integration = integrationRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Integração não encontrada: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Integração não encontrada."));
 
         if (!"API_KEY".equals(
                 integration.getAuthType())) {
 
-            throw new IllegalStateException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.RESOURCE_CONFLICT,
                     "A integração não está configurada para utilizar API Key");
         }
 
@@ -189,14 +195,15 @@ public class IntegrationService {
 
         integrationRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Integração não encontrada: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Integração não encontrada."));
 
         if (!endpointRepository
                 .findByIntegrationId(id)
                 .isEmpty()) {
 
-            throw new IllegalStateException(
+            throw new BusinessConflictException(
+                    ApiErrorCode.RESOURCE_CONFLICT,
                     "A integração possui endpoints vinculados");
         }
 
@@ -209,22 +216,26 @@ public class IntegrationService {
         if (basePath == null ||
                 basePath.isBlank()) {
 
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "basePath é obrigatório");
         }
 
         if (!basePath.startsWith("/api/")) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "basePath deve iniciar com /api/");
         }
 
         if (basePath.endsWith("/")) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "basePath não deve terminar com /");
         }
 
         if (basePath.contains(" ")) {
-            throw new IllegalArgumentException(
+            throw new BusinessValidationException(
+                    ApiErrorCode.INVALID_REQUEST,
                     "basePath não deve conter espaços");
         }
     }

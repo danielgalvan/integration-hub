@@ -1,5 +1,7 @@
 package br.com.integrationhub.integration.service;
 
+import br.com.integrationhub.exception.BusinessException;
+
 import br.com.integrationhub.integration.model.Integration;
 import br.com.integrationhub.integration.model.IntegrationCredential;
 import br.com.integrationhub.integration.repository.IntegrationCredentialRepository;
@@ -218,9 +220,9 @@ class IntegrationCredentialServiceTest {
                         Optional.of(
                                 integration));
 
-        IllegalStateException exception =
+        BusinessException exception =
                 assertThrows(
-                        IllegalStateException.class,
+                        BusinessException.class,
                         () -> service.create(
                                 1L,
                                 "Sistema Tasy",
@@ -720,16 +722,16 @@ class IntegrationCredentialServiceTest {
                         Optional.of(
                                 credential));
 
-        IllegalArgumentException exception =
+        BusinessException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessException.class,
                         () -> service.findById(
                                 1L,
                                 10L)
                 );
 
         assertEquals(
-                "Credencial não encontrada",
+                "Credencial não encontrada.",
                 exception.getMessage());
     }
 
@@ -750,7 +752,7 @@ class IntegrationCredentialServiceTest {
                                 credential));
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessException.class,
                 () -> service.updateName(
                         1L,
                         10L,
@@ -782,7 +784,7 @@ class IntegrationCredentialServiceTest {
                                 credential));
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessException.class,
                 () -> service.setActive(
                         1L,
                         10L,
@@ -814,7 +816,7 @@ class IntegrationCredentialServiceTest {
                                 credential));
 
         assertThrows(
-                IllegalArgumentException.class,
+                BusinessException.class,
                 () -> service.regenerateApiKey(
                         1L,
                         10L,
@@ -838,15 +840,15 @@ class IntegrationCredentialServiceTest {
                 .thenReturn(
                         Optional.empty());
 
-        IllegalArgumentException exception =
+        BusinessException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessException.class,
                         () -> service.findByIntegrationId(
                                 999L)
                 );
 
         assertEquals(
-                "Integração não encontrada",
+                "Integração não encontrada.",
                 exception.getMessage());
 
         verify(credentialRepository, never())
@@ -873,16 +875,16 @@ class IntegrationCredentialServiceTest {
                 .thenReturn(
                         Optional.empty());
 
-        IllegalArgumentException exception =
+        BusinessException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        BusinessException.class,
                         () -> service.findById(
                                 1L,
                                 999L)
                 );
 
         assertEquals(
-                "Credencial não encontrada",
+                "Credencial não encontrada.",
                 exception.getMessage());
     }
 
