@@ -1163,6 +1163,7 @@ A V2 concentra-se em três evoluções principais:
 ✓ Proteção do último administrador ativo (V2 2.12)
 ✓ Tela de setup da primeira instalação (V2 2.13)
 ✓ Ajustes e equivalência da tela de setup (V2 2.13.1)
+✓ Padronização das respostas de erro da API (V2 2.14)
 
 → Em andamento:
   autenticação dos endpoints dinâmicos pelas novas credenciais
