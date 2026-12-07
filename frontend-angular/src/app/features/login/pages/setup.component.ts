@@ -126,8 +126,8 @@ export class SetupComponent {
           this.loading.set(false);
           const apiErrorCode = getApiErrorPayload(error)?.code;
           if (
-            apiErrorCode === 'SETUP_ALREADY_COMPLETED'
-            || (!apiErrorCode && error.status === 409)
+            error.status === 409
+            && (apiErrorCode === 'SETUP_ALREADY_COMPLETED' || !apiErrorCode)
           ) {
             this.clearSensitiveFields();
             this.navigateToLogin(submittedEnvironment, { setupConflict: true });

@@ -180,7 +180,7 @@ describe('UsersComponent', () => {
   });
 
   it('não recarrega a lista para outro conflito HTTP 409 codificado', () => {
-    const conflictMessage = 'Conflito de negócio.';
+    const conflictMessage = 'Conflito ao processar a operação.';
     const api = {
       users: vi.fn(() => of([user])),
       createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
@@ -205,6 +205,37 @@ describe('UsersComponent', () => {
 
     expect(api.users).toHaveBeenCalledOnce();
     expect(component.formError()).toBe(conflictMessage);
+    fixture.destroy();
+  });
+
+  it('não interpreta LAST_ACTIVE_ADMIN quando o status não é HTTP 409', () => {
+    const api = {
+      users: vi.fn(() => of([user])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => throwError(() => ({
+        status: 503,
+        error: { code: 'LAST_ACTIVE_ADMIN', message: 'detalhe não confiável' },
+      }))),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => of(void 0)),
+    };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn(() => of(false)) } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    const component = fixture.componentInstance;
+    component.editUser(user);
+    component.save({ name: 'Alterado' });
+
+    expect(api.users).toHaveBeenCalledOnce();
+    expect(component.formError()).toBe('O serviço está temporariamente indisponível.');
     fixture.destroy();
   });
 

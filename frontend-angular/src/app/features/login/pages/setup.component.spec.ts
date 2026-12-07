@@ -303,8 +303,28 @@ describe('SetupComponent', () => {
     fixture.destroy();
   });
 
+  it('não interpreta SETUP_ALREADY_COMPLETED quando o status não é HTTP 409', () => {
+    api.createInitialAdmin.mockReturnValue(throwError(() => ({
+      status: 503,
+      error: { code: 'SETUP_ALREADY_COMPLETED', message: 'detalhe não confiável' },
+    })));
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.form.controls.password.value).not.toBe('');
+    expect(component.form.controls.setupToken.value).not.toBe('');
+    expect(component.error()).toBe('Não foi possível concluir a configuração inicial. Tente novamente.');
+    fixture.destroy();
+  });
+
   it('mantém no formulário um HTTP 409 com outro código de negócio', () => {
-    const conflictMessage = 'O usuário já possui uma configuração incompatível.';
+    const conflictMessage = 'Conflito ao processar a operação.';
     api.createInitialAdmin.mockReturnValue(throwError(() => ({
       status: 409,
       error: { code: 'RESOURCE_CONFLICT', message: conflictMessage },
