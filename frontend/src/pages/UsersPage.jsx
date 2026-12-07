@@ -395,8 +395,8 @@ function UsersPage() {
 }
 
 function isLastActiveAdminError(error) {
-  return error?.code === 'LAST_ACTIVE_ADMIN'
-    || (!error?.code && error?.status === 409)
+  return error?.status === 409
+    && (error?.code === 'LAST_ACTIVE_ADMIN' || !error?.code)
 }
 
 function getUserTypeLabel(type) {

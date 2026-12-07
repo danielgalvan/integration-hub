@@ -23,6 +23,7 @@ const API_ERROR_CATALOG = Object.freeze({
     status: 400,
     message: 'O parâmetro possui um valor ou formato inválido.',
     messages: [
+      'Token inválido.',
       'ID da execução inválido',
       'ID da integração inválido',
       'ID do endpoint inválido',

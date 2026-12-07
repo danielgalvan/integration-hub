@@ -223,5 +223,23 @@ describe('UsersPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuário já cadastrado')
     expect(userService.getUsers).toHaveBeenCalledTimes(1)
   })
+
+  it('não interpreta LAST_ACTIVE_ADMIN quando o status não é HTTP 409', async () => {
+    const admin = { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' }
+    const error = Object.assign(new Error('O serviço está temporariamente indisponível.'), {
+      status: 503,
+      code: 'LAST_ACTIVE_ADMIN',
+    })
+    userService.getUsers.mockResolvedValueOnce([admin])
+    userService.updateUser.mockRejectedValue(error)
+    render(<UsersPage />)
+    await screen.findByText('admin')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar usuário' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O serviço está temporariamente indisponível.')
+    expect(userService.getUsers).toHaveBeenCalledTimes(1)
+  })
 })
 
