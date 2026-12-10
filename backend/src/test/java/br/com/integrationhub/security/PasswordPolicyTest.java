@@ -12,8 +12,9 @@ class PasswordPolicyTest {
 
     @Test
     void deveAceitarSenhaNoLimiteMinimo() {
-        assertTrue(PasswordPolicy.violationFor("123456").isEmpty());
-        PasswordPolicy.validateNewPassword("123456");
+        String password = "123456789012345";
+        assertTrue(PasswordPolicy.violationFor(password).isEmpty());
+        PasswordPolicy.validateNewPassword(password);
     }
 
     @Test
@@ -35,19 +36,40 @@ class PasswordPolicyTest {
     }
 
     @Test
-    void deveRejeitarSenhaMenorQueSeisCaracteres() {
+    void deveRejeitarSenhaMenorQueQuinzeCaracteres() {
         assertEquals(
                 PasswordPolicy.Violation.TOO_SHORT,
-                PasswordPolicy.violationFor("12345").orElseThrow()
+                PasswordPolicy.violationFor("senha-curta").orElseThrow()
         );
 
         BusinessValidationException exception = assertThrows(
                 BusinessValidationException.class,
-                () -> PasswordPolicy.validateNewPassword("12345")
+                () -> PasswordPolicy.validateNewPassword("senha-curta")
         );
         assertEquals(
-                "A nova senha deve possuir no mínimo 6 caracteres",
+                "A nova senha deve possuir no mínimo 15 caracteres",
                 exception.getMessage()
         );
+    }
+
+    @Test
+    void deveAceitarEspacosESimbolosSemNormalizar() {
+        assertTrue(PasswordPolicy.violationFor("minha senha! segura").isEmpty());
+        assertTrue(PasswordPolicy.violationFor("áéíóú ç ! 12345").isEmpty());
+    }
+
+    @Test
+    void deveRejeitarSenhaAcimaDoLimiteDeBytesDoBcrypt() {
+        assertEquals(PasswordPolicy.Violation.TOO_LONG,
+                PasswordPolicy.violationFor("a".repeat(73)).orElseThrow());
+        assertTrue(PasswordPolicy.violationFor("😀".repeat(15)).isEmpty());
+        assertEquals(PasswordPolicy.Violation.TOO_LONG,
+                PasswordPolicy.violationFor("😀".repeat(19)).orElseThrow());
+    }
+
+    @Test
+    void deveRejeitarMaisDeCentoEVinteEOitoCaracteres() {
+        assertEquals(PasswordPolicy.Violation.TOO_LONG,
+                PasswordPolicy.violationFor("a".repeat(129)).orElseThrow());
     }
 }

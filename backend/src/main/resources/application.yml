@@ -13,11 +13,12 @@ management:
 
   endpoint:
     health:
-      show-details: always
+      show-details: never
 
 integration-hub:
   dynamic:
     max-results: ${DYNAMIC_MAX_RESULTS:1000}
+    query-timeout-seconds: ${DYNAMIC_QUERY_TIMEOUT_SECONDS:30}
 
   execution-retention:
     enabled: ${EXECUTION_RETENTION_ENABLED:true}

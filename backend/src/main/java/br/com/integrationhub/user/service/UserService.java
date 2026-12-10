@@ -10,6 +10,7 @@ import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResponse;
 import br.com.integrationhub.user.dto.UserUpdateRequest;
 import br.com.integrationhub.user.model.User;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 import br.com.integrationhub.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ public class UserService {
                     + "abcdefghijkmnopqrstuvwxyz"
                     + "23456789";
 
-    private static final int TEMP_PASSWORD_LENGTH = 10;
+    private static final int TEMP_PASSWORD_LENGTH = 24;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -54,6 +55,11 @@ public class UserService {
         return userRepository.findByUsername(username);
     }
 
+    public Optional<UserAuthorizationState> findAuthorizationStateByUsername(
+            String username) {
+        return userRepository.findAuthorizationStateByUsername(username);
+    }
+
     public long count() {
         return userRepository.count();
     }
@@ -72,6 +78,8 @@ public class UserService {
             String status,
             String type
     ) {
+
+        PasswordPolicy.validateNewPassword(rawPassword);
 
         validateUsername(username);
         validateEmail(email);

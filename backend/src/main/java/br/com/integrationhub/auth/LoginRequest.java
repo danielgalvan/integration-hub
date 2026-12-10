@@ -14,4 +14,11 @@ public record LoginRequest(
         String environment
 
 ) {
+
+    @Override
+    public String toString() {
+        return "LoginRequest[username=" + username
+                + ", password=[REDACTED]"
+                + ", environment=" + environment + "]";
+    }
 }

@@ -241,5 +241,22 @@ describe('UsersPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('O serviço está temporariamente indisponível.')
     expect(userService.getUsers).toHaveBeenCalledTimes(1)
   })
+
+  it('não trata código malformado como conflito legado do último administrador', async () => {
+    const admin = { id: 1, username: 'admin', name: 'Admin', type: 'A', status: 'A' }
+    userService.getUsers.mockResolvedValueOnce([admin])
+    userService.updateUser.mockRejectedValue(Object.assign(
+      new Error('Conflito ao processar a operação.'),
+      { status: 409, hasApiErrorCode: true },
+    ))
+    render(<UsersPage />)
+    await screen.findByText('admin')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar usuário' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conflito ao processar a operação.')
+    expect(userService.getUsers).toHaveBeenCalledTimes(1)
+  })
 })
 

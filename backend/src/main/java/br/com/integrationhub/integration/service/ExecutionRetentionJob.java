@@ -106,7 +106,6 @@ public class ExecutionRetentionJob {
                             + failures.size()
                             + " ambiente(s) Oracle"
             );
-            failures.forEach(failure::addSuppressed);
             throw failure;
         }
     }
@@ -153,7 +152,7 @@ public class ExecutionRetentionJob {
                     cutoff,
                     deletedTotal,
                     elapsedMillis(startedNanos),
-                    exception
+                    exception.getClass().getSimpleName()
             );
 
             throw exception;

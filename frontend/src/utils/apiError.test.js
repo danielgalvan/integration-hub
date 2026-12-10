@@ -95,6 +95,7 @@ describe('apiError', () => {
 
     expect(error).toMatchObject({ status: 400, message: 'Fallback seguro' })
     expect(error).not.toHaveProperty('code')
+    expect(error.hasApiErrorCode).toBe(true)
   })
 
   it('mantém compatibilidade com resposta legada que contém mensagem conhecida', async () => {
@@ -102,6 +103,7 @@ describe('apiError', () => {
 
     expect(error).toMatchObject({ status: 400, message: 'Ambiente inválido' })
     expect(error).not.toHaveProperty('code')
+    expect(error.hasApiErrorCode).toBe(false)
   })
 
   it('usa fallback seguro para mensagem legada 4xx desconhecida ou técnica', async () => {
@@ -135,6 +137,7 @@ describe('apiError', () => {
       fieldErrors: [
         { field: 'username', message: 'Usuário é obrigatório', rejectedValue: 'secret-user' },
         { field: 'password', message: 'Senha é obrigatória', value: 'secret-password' },
+        { field: 'password', message: 'A senha deve possuir no mínimo 15 caracteres', value: 'secret-password' },
         { field: 'token', message: 'Token de configuração inválido', raw: 'secret-token' },
         { field: 'sql', message: 'ORA-01017 select * from users' },
         { field: '<img src=x>', message: 'Nome é obrigatório' },
@@ -146,6 +149,7 @@ describe('apiError', () => {
     expect(error.fieldErrors).toEqual([
       { field: 'username', message: 'Usuário é obrigatório' },
       { field: 'password', message: 'Senha é obrigatória' },
+      { field: 'password', message: 'A senha deve possuir no mínimo 15 caracteres' },
       { field: 'token', message: 'Token de configuração inválido' },
     ])
     expect(JSON.stringify(error.fieldErrors)).not.toMatch(/secret|ORA|select|<b>|rejectedValue|raw/)

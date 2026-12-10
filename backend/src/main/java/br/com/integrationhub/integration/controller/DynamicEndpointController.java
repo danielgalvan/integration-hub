@@ -163,8 +163,13 @@ public class DynamicEndpointController {
             int httpStatus = BusinessExceptionStatusResolver.resolve(exception).value();
             execution.setHttpStatus(httpStatus);
             execution.setExecutionStatus(resolveExecutionStatus(httpStatus));
-            execution.setErrorType(exception.code().name());
-            execution.setErrorMessage(exception.getMessage());
+            if (httpStatus >= HttpStatus.INTERNAL_SERVER_ERROR.value()) {
+                execution.setErrorType(ApiErrorCode.INTERNAL_ERROR.name());
+                execution.setErrorMessage("Erro interno do servidor.");
+            } else {
+                execution.setErrorType(exception.code().name());
+                execution.setErrorMessage(exception.getMessage());
+            }
             throw exception;
 
         } catch (DataAccessException exception) {

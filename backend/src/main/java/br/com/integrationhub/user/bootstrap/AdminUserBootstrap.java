@@ -236,6 +236,16 @@ public class AdminUserBootstrap implements CommandLineRunner {
                             + " caracteres"
             );
         }
+        if (violation == Violation.TOO_LONG) {
+            throw new BootstrapConfigurationException(
+                    passwordProperty,
+                    "deve possuir no máximo "
+                            + PasswordPolicy.MAXIMUM_LENGTH
+                            + " caracteres e "
+                            + PasswordPolicy.MAXIMUM_UTF8_BYTES
+                            + " bytes em UTF-8"
+            );
+        }
     }
 
     private void requireProperty(String property, String value) {

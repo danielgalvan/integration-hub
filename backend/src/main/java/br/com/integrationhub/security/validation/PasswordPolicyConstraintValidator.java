@@ -9,11 +9,13 @@ public class PasswordPolicyConstraintValidator
 
     private String requiredMessage;
     private String minimumLengthMessage;
+    private String maximumLengthMessage;
 
     @Override
     public void initialize(ValidPassword annotation) {
         requiredMessage = annotation.requiredMessage();
         minimumLengthMessage = annotation.minimumLengthMessage();
+        maximumLengthMessage = annotation.maximumLengthMessage();
     }
 
     @Override
@@ -29,6 +31,7 @@ public class PasswordPolicyConstraintValidator
         String message = switch (violation.get()) {
             case REQUIRED -> requiredMessage;
             case TOO_SHORT -> minimumLengthMessage;
+            case TOO_LONG -> maximumLengthMessage;
         };
         context.disableDefaultConstraintViolation();
         context.buildConstraintViolationWithTemplate(message)

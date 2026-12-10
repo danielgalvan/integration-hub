@@ -28,7 +28,7 @@ integration-hub:
       password: admin
 
     jwt:
-      secret: integration-hub-test-secret-key-123456789012345678901234567890
+      secret: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       expiration-minutes: 60
 
     api-key:

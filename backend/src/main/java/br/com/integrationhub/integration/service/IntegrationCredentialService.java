@@ -11,6 +11,8 @@ import br.com.integrationhub.security.ApiKeyEncryptionService;
 import br.com.integrationhub.security.ApiKeyService;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Optional;
 
@@ -191,8 +193,9 @@ public class IntegrationCredentialService {
                     apiKeyEncryptionService.decrypt(
                             credential.getApiKeyEncrypted());
 
-            if (apiKey.equals(
-                    storedApiKey)) {
+            if (storedApiKey != null && MessageDigest.isEqual(
+                    apiKey.getBytes(StandardCharsets.UTF_8),
+                    storedApiKey.getBytes(StandardCharsets.UTF_8))) {
 
                 return Optional.of(
                         credential);

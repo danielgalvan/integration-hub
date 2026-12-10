@@ -5,9 +5,13 @@ import br.com.integrationhub.exception.BusinessValidationException;
 import br.com.integrationhub.integration.model.Endpoint;
 import br.com.integrationhub.integration.model.EndpointParameter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+
+import javax.sql.DataSource;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -28,13 +32,41 @@ public class DynamicEndpointService {
     private final NamedParameterJdbcTemplate jdbcTemplate;
     private final int maxResults;
 
+    @Autowired
     public DynamicEndpointService(
-            NamedParameterJdbcTemplate jdbcTemplate,
+            DataSource dataSource,
+            @Value("${integration-hub.dynamic.query-timeout-seconds:30}")
+            int queryTimeoutSeconds,
             @Value("${integration-hub.dynamic.max-results:1000}")
             int maxResults) {
 
+        this(createEndpointJdbcTemplate(dataSource, queryTimeoutSeconds, maxResults), maxResults);
+    }
+
+    DynamicEndpointService(
+            NamedParameterJdbcTemplate jdbcTemplate,
+            int maxResults) {
+
+        if (maxResults < 1) {
+            throw new IllegalArgumentException(
+                    "O limite de resultados deve ser maior que zero");
+        }
         this.jdbcTemplate = jdbcTemplate;
         this.maxResults = maxResults;
+    }
+
+    private static NamedParameterJdbcTemplate createEndpointJdbcTemplate(
+            DataSource dataSource,
+            int queryTimeoutSeconds,
+            int maxResults) {
+        if (queryTimeoutSeconds < 1) {
+            throw new IllegalArgumentException(
+                    "O timeout de execução do endpoint deve ser maior que zero");
+        }
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        jdbcTemplate.setQueryTimeout(queryTimeoutSeconds);
+        jdbcTemplate.setMaxRows(maxResults);
+        return new NamedParameterJdbcTemplate(jdbcTemplate);
     }
 
     public List<Map<String, Object>> executeGet(
@@ -151,7 +183,7 @@ public class DynamicEndpointService {
             return value;
         }
 
-        return switch (type.toUpperCase()) {
+        return switch (type.toUpperCase(Locale.ROOT)) {
 
             case "NUMBER" ->
                     convertNumber(

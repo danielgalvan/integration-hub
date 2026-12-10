@@ -5,6 +5,8 @@ import br.com.integrationhub.config.DataSourceProperties;
 import br.com.integrationhub.exception.ApiErrorCode;
 import br.com.integrationhub.exception.BusinessAuthenticationException;
 import br.com.integrationhub.security.JwtService;
+import br.com.integrationhub.user.model.UserAuthorizationState;
+import br.com.integrationhub.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -40,6 +43,9 @@ class AuthControllerTest {
     @MockitoBean
     private DataSourceProperties dataSourceProperties;
 
+    @MockitoBean
+    private UserService userService;
+
     @BeforeEach
     void setUp() {
         when(dataSourceProperties.getConnection("dev"))
@@ -47,6 +53,12 @@ class AuthControllerTest {
                         new DataSourceProperties.ConnectionProperties());
         when(jwtService.getEnvironment("token-valido"))
                 .thenReturn("dev");
+        when(jwtService.getAuthVersion("token-valido"))
+                .thenReturn("0");
+        when(userService.findAuthorizationStateByUsername("admin"))
+                .thenReturn(Optional.of(new UserAuthorizationState("A", "A", "N", null)));
+        when(userService.findAuthorizationStateByUsername("criador"))
+                .thenReturn(Optional.of(new UserAuthorizationState("A", "C", "N", null)));
     }
 
     @Test
@@ -491,7 +503,7 @@ class AuthControllerTest {
                                 )
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha123"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -502,7 +514,7 @@ class AuthControllerTest {
         verify(authService)
                 .changePassword(
                         "admin",
-                        "novaSenha123"
+                        "nova-senha-segura-2026"
                 );
     }
 
@@ -517,7 +529,7 @@ class AuthControllerTest {
                                 )
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha123"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -560,7 +572,7 @@ class AuthControllerTest {
     }
 
     @Test
-    void deveRejeitarNovaSenhaComMenosDeSeisCaracteres()
+    void deveRejeitarNovaSenhaComMenosDeQuinzeCaracteres()
             throws Exception {
 
         when(jwtService.validateToken("token-valido"))
@@ -616,12 +628,12 @@ class AuthControllerTest {
                                 )
                                 .content("""
                                         {
-                                          "newPassword": "123456"
+                                          "newPassword": "123456789012345"
                                         }
                                         """)
                 )
                 .andExpect(status().isNoContent());
 
-        verify(authService).changePassword("admin", "123456");
+        verify(authService).changePassword("admin", "123456789012345");
     }
 }

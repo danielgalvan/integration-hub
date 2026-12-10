@@ -10,18 +10,18 @@ describe('ChangePasswordPage', () => {
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: '123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('no mínimo 6 caracteres')
+    expect(screen.getByRole('alert')).toHaveTextContent('no mínimo 15 caracteres')
   })
 
   it('envia a nova senha confirmada', async () => {
     const onChangePassword = vi.fn().mockResolvedValue()
     render(<ChangePasswordPage onChangePassword={onChangePassword} onLogout={vi.fn()} />)
 
-    fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'nova-senha' } })
-    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'nova-senha' } })
+    fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: 'nova-senha-segura' } })
+    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'nova-senha-segura' } })
     fireEvent.click(screen.getByRole('button', { name: 'Alterar senha' }))
 
-    await waitFor(() => expect(onChangePassword).toHaveBeenCalledWith('nova-senha'))
+    await waitFor(() => expect(onChangePassword).toHaveBeenCalledWith('nova-senha-segura'))
   })
 })
 

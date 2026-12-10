@@ -81,7 +81,7 @@ vi.mock('./pages/ChangePasswordPage', () => ({
   default: ({ onChangePassword }) => (
     <button
       type="button"
-      onClick={() => onChangePassword('nova-senha')}
+      onClick={() => onChangePassword('nova-senha-segura-2026')}
     >
       Alterar senha obrigatória
     </button>
@@ -344,16 +344,12 @@ describe('App', () => {
     await waitFor(() =>
       expect(authService.changePassword).toHaveBeenCalledWith(
         'jwt-token',
-        'nova-senha',
+        'nova-senha-segura-2026',
       ),
     )
 
     expect(
-      authStorage.setPasswordChangeRequired,
-    ).toHaveBeenCalledWith(false)
-
-    expect(
-      screen.getByText('Integrações protegidas'),
+      screen.getByText('Senha alterada. Entre novamente com a nova senha.'),
     ).toBeInTheDocument()
   })
 

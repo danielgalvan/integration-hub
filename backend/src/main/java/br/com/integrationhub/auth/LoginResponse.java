@@ -8,4 +8,11 @@ public record LoginResponse(
         boolean passwordChangeRequired
 
 ) {
+
+    @Override
+    public String toString() {
+        return "LoginResponse[token=[REDACTED], tokenType=" + tokenType
+                + ", expiresIn=" + expiresIn
+                + ", passwordChangeRequired=" + passwordChangeRequired + "]";
+    }
 }

@@ -38,11 +38,11 @@ public class ExecutionAuditService {
 
             logger.error(
                     "Falha ao registrar auditoria da execução. "
-                            + "Integração: {}, Endpoint: {}, Status: {}",
+                            + "Integração: {}, Endpoint: {}, Status: {}, erro: {}",
                     execution.getIntegrationId(),
                     execution.getEndpointId(),
                     execution.getExecutionStatus(),
-                    exception
+                    exception.getClass().getSimpleName()
             );
         }
     }

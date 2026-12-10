@@ -6,4 +6,10 @@ public record UserCreateResponse(
         String temporaryPassword
 
 ) {
+
+    @Override
+    public String toString() {
+        return "UserCreateResponse[user=" + user
+                + ", temporaryPassword=[REDACTED]]";
+    }
 }

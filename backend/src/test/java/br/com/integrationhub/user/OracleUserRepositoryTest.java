@@ -3,6 +3,7 @@ package br.com.integrationhub.user;
 import br.com.integrationhub.exception.ResourceNotFoundException;
 
 import br.com.integrationhub.user.model.User;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 import br.com.integrationhub.user.repository.OracleUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -123,6 +124,48 @@ class OracleUserRepositoryTest {
                 15L,
                 parametersCaptor.getValue().getValue("id")
         );
+    }
+
+    @Test
+    void buscaEstadoDeAutorizacaoSemCarregarHashDeSenha() throws Exception {
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<RowMapper<UserAuthorizationState>> mapperCaptor =
+                ArgumentCaptor.forClass((Class<RowMapper<UserAuthorizationState>>) (Class<?>) RowMapper.class);
+        when(jdbcTemplate.query(
+                anyString(),
+                ArgumentMatchers.any(MapSqlParameterSource.class),
+                ArgumentMatchers.<RowMapper<UserAuthorizationState>>any()
+        )).thenReturn(List.of());
+
+        repository.findAuthorizationStateByUsername("daniel");
+
+        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<MapSqlParameterSource> parametersCaptor =
+                ArgumentCaptor.forClass(MapSqlParameterSource.class);
+        verify(jdbcTemplate).query(
+                sqlCaptor.capture(),
+                parametersCaptor.capture(),
+                mapperCaptor.capture());
+
+        assertTrue(sqlCaptor.getValue().contains("ie_situacao"));
+        assertTrue(sqlCaptor.getValue().contains("ie_tipo_usuario"));
+        assertTrue(sqlCaptor.getValue().contains("ie_trocar_senha"));
+        assertTrue(sqlCaptor.getValue().contains("dt_atualizacao"));
+        assertTrue(!sqlCaptor.getValue().contains("ds_senha"));
+        assertEquals("daniel", parametersCaptor.getValue().getValue("username"));
+
+        ResultSet resultSet = mock(ResultSet.class);
+        LocalDateTime updatedAt = LocalDateTime.of(2026, 12, 10, 10, 30);
+        when(resultSet.getString("ie_situacao")).thenReturn("A");
+        when(resultSet.getString("ie_tipo_usuario")).thenReturn("C");
+        when(resultSet.getString("ie_trocar_senha")).thenReturn("N");
+        when(resultSet.getTimestamp("dt_atualizacao")).thenReturn(Timestamp.valueOf(updatedAt));
+
+        UserAuthorizationState state = mapperCaptor.getValue().mapRow(resultSet, 0);
+        assertEquals("A", state.status());
+        assertEquals("C", state.type());
+        assertEquals("N", state.passwordChangeRequired());
+        assertEquals(updatedAt, state.updatedAt());
     }
 
     @Test

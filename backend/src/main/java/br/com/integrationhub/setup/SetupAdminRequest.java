@@ -27,7 +27,10 @@ public record SetupAdminRequest(
         @ValidPassword(
                 requiredMessage = "Senha é obrigatória",
                 minimumLengthMessage = "A senha deve possuir no mínimo "
-                        + PasswordPolicy.MINIMUM_LENGTH + " caracteres"
+                        + PasswordPolicy.MINIMUM_LENGTH + " caracteres",
+                maximumLengthMessage = "A senha deve possuir no máximo "
+                        + PasswordPolicy.MAXIMUM_LENGTH + " caracteres e "
+                        + PasswordPolicy.MAXIMUM_UTF8_BYTES + " bytes em UTF-8"
         )
         @Size(max = 128, message = "Senha deve possuir no máximo 128 caracteres")
         String password,
