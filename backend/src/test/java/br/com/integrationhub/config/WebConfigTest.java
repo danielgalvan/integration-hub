@@ -40,12 +40,26 @@ class WebConfigTest {
                                         "Access-Control-Request-Method",
                                         "GET"
                                 )
+                                .header(
+                                        "Access-Control-Request-Headers",
+                                        "Authorization,Content-Type,X-API-Key"
+                                )
                 )
                 .andExpect(status().isOk())
                 .andExpect(
                         header().string(
                                 "Access-Control-Allow-Origin",
                                 "http://localhost:5175"
+                        )
+                )
+                .andExpect(
+                        header().string(
+                                "Access-Control-Allow-Headers",
+                                org.hamcrest.Matchers.allOf(
+                                        org.hamcrest.Matchers.containsStringIgnoringCase("Authorization"),
+                                        org.hamcrest.Matchers.containsStringIgnoringCase("Content-Type"),
+                                        org.hamcrest.Matchers.containsStringIgnoringCase("X-API-Key")
+                                )
                         )
                 );
     }

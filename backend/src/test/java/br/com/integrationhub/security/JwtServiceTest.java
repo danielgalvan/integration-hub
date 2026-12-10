@@ -1,9 +1,13 @@
 package br.com.integrationhub.security;
 
 import org.junit.jupiter.api.Test;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,6 +48,7 @@ class JwtServiceTest {
                 "A",
                 jwtService.getRole(token)
         );
+        assertEquals("0", jwtService.getAuthVersion(token));
     }
 
     @Test
@@ -83,6 +88,14 @@ class JwtServiceTest {
                 "U",
                 jwtService.getRole(token)
         );
+    }
+
+    @Test
+    void carregaVersaoDeAutorizacaoEmitidaNoToken() {
+        JwtService jwtService = new JwtService(SECRET, 60);
+        String token = jwtService.generateToken("admin", "dev", "A", "2026-12-10T10:00");
+
+        assertEquals("2026-12-10T10:00", jwtService.getAuthVersion(token));
     }
 
     @Test
@@ -139,6 +152,72 @@ class JwtServiceTest {
                         )
                 )
         );
+    }
+
+    @Test
+    void deveRejeitarTokenAssinadoSemClaimsObrigatorias() {
+        JwtService jwtService = new JwtService(SECRET, 60);
+        var key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET));
+        Instant now = Instant.now();
+        String token = Jwts.builder()
+                .subject("admin")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(3600)))
+                .signWith(key)
+                .compact();
+
+        assertEquals(JwtService.TokenValidation.INVALID,
+                jwtService.validateToken(token));
+    }
+
+    @Test
+    void deveRejeitarTokenSemVersaoDeAutorizacao() {
+        JwtService jwtService = new JwtService(SECRET, 60);
+        var key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET));
+        Instant now = Instant.now();
+        String token = Jwts.builder()
+                .subject("admin")
+                .claim("role", "A")
+                .claim("environment", "dev")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(3600)))
+                .signWith(key, Jwts.SIG.HS256)
+                .compact();
+
+        assertEquals(JwtService.TokenValidation.INVALID,
+                jwtService.validateToken(token));
+    }
+
+    @Test
+    void deveRejeitarTokenAssinadoComAlgoritmoHmacDiferente() {
+        byte[] keyBytes = "0123456789012345678901234567890123456789012345678901234567890123"
+                .getBytes(StandardCharsets.UTF_8);
+        String secret = Base64.getEncoder().encodeToString(keyBytes);
+        JwtService jwtService = new JwtService(secret, 60);
+        var key = Keys.hmacShaKeyFor(keyBytes);
+        Instant now = Instant.now();
+        String token = Jwts.builder()
+                .subject("admin")
+                .claim("role", "A")
+                .claim("environment", "dev")
+                .claim("authVersion", "0")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(3600)))
+                .signWith(key, Jwts.SIG.HS512)
+                .compact();
+
+        assertEquals(JwtService.TokenValidation.INVALID,
+                jwtService.validateToken(token));
+    }
+
+    @Test
+    void deveRejeitarChaveJwtMenorQueDuzentosECinquentaESeisBits() {
+        String shortKey = Base64.getEncoder().encodeToString(
+                "curta".getBytes(StandardCharsets.UTF_8));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                RuntimeException.class,
+                () -> new JwtService(shortKey, 60));
     }
 
     @Test

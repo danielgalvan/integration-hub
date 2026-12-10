@@ -145,11 +145,12 @@ class ExecutionRetentionJobTest {
                     return 0;
                 });
 
-        assertThrows(
+        IllegalStateException failure = assertThrows(
                 IllegalStateException.class,
                 () -> job.purgeExpiredExecutionsAt(now)
         );
 
+        assertEquals(0, failure.getSuppressed().length);
         assertEquals(List.of("development", "cloud"), selectedEnvironments);
         assertNull(EnvironmentContext.get());
     }

@@ -2,6 +2,7 @@ package br.com.integrationhub.user.repository;
 
 import br.com.integrationhub.exception.ResourceNotFoundException;
 import br.com.integrationhub.user.model.User;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -125,6 +126,34 @@ public class OracleUserRepository implements UserRepository {
         );
 
         return users.stream().findFirst();
+    }
+
+    @Override
+    public Optional<UserAuthorizationState> findAuthorizationStateByUsername(
+            String username) {
+
+        String sql = """
+                select ie_situacao, ie_tipo_usuario, ie_trocar_senha, dt_atualizacao
+                from ih_users
+                where upper(nm_usuario) = upper(:username)
+                """;
+
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("username", username);
+
+        return jdbcTemplate.query(
+                sql,
+                parameters,
+                (rs, rowNum) -> {
+                    Timestamp updatedAt = rs.getTimestamp("dt_atualizacao");
+                    return new UserAuthorizationState(
+                            rs.getString("ie_situacao"),
+                            rs.getString("ie_tipo_usuario"),
+                            rs.getString("ie_trocar_senha"),
+                            updatedAt == null ? null : updatedAt.toLocalDateTime()
+                    );
+                }
+        ).stream().findFirst();
     }
 
     @Override

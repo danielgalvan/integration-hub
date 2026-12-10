@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.constraints.NotBlank;
+import br.com.integrationhub.security.validation.ValidPassword;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
@@ -47,6 +48,19 @@ class GlobalExceptionHandlerTest {
 
         assertError(response, HttpStatus.BAD_REQUEST,
                 "INVALID_REQUEST", "SQL inválido", "/api/endpoints");
+    }
+
+    @Test
+    void unknownBusinessExceptionDoesNotExposeItsMessage() {
+        ResponseEntity<ApiError> response = handler.handleBusinessException(
+                new UnknownBusinessException(
+                        "ORA-01017 jdbc:thin internal-host password=secret"),
+                request("/api/internal"));
+
+        assertError(response, HttpStatus.INTERNAL_SERVER_ERROR,
+                "INTERNAL_ERROR", "Erro interno do servidor.", "/api/internal");
+        assertFalse(response.getBody().toString().contains("ORA-01017"));
+        assertFalse(response.getBody().toString().contains("password=secret"));
     }
 
     @Test
@@ -250,6 +264,30 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void passwordPolicyErrorsRemainSafeValidationMessages() {
+        PasswordValidationController target = new PasswordValidationController();
+        var method = method(PasswordValidationController.class, "accept", String.class);
+
+        Set<ConstraintViolation<PasswordValidationController>> shortPassword =
+                validateParameters(target, method, "a".repeat(14));
+        ResponseEntity<ApiError> shortResponse = handler.handleConstraintViolationException(
+                new ConstraintViolationException(shortPassword), request("/api/setup/admin"));
+        assertEquals(
+                "A senha deve possuir no mínimo 15 caracteres",
+                shortResponse.getBody().fieldErrors().getFirst().message()
+        );
+
+        Set<ConstraintViolation<PasswordValidationController>> longPassword =
+                validateParameters(target, method, "😀".repeat(19));
+        ResponseEntity<ApiError> longResponse = handler.handleConstraintViolationException(
+                new ConstraintViolationException(longPassword), request("/api/setup/admin"));
+        assertEquals(
+                "A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8",
+                longResponse.getBody().fieldErrors().getFirst().message()
+        );
+    }
+
+    @Test
     void constraintViolationOnReturnValueOrNonControllerIsSafe500() {
         InputValidationController controller = new InputValidationController();
         var returnMethod = method(InputValidationController.class, "returnInvalid");
@@ -432,8 +470,26 @@ class GlobalExceptionHandlerTest {
         }
     }
 
+    @RestController
+    static class PasswordValidationController {
+        public void accept(
+                @ValidPassword(
+                        requiredMessage = "Senha é obrigatória",
+                        minimumLengthMessage = "A senha deve possuir no mínimo 15 caracteres",
+                        maximumLengthMessage = "A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8"
+                ) String password
+        ) {
+        }
+    }
+
     static class InputValidationService {
         public void accept(@NotBlank(message = "password=secret") String value) {
+        }
+    }
+
+    private static class UnknownBusinessException extends BusinessException {
+        private UnknownBusinessException(String message) {
+            super(ApiErrorCode.DATABASE_ERROR, message);
         }
     }
 

@@ -3,6 +3,7 @@ package br.com.integrationhub.config;
 
 import br.com.integrationhub.security.JwtAuthenticationFilter;
 import br.com.integrationhub.security.JwtService;
+import br.com.integrationhub.user.service.UserService;
 import br.com.integrationhub.exception.ApiErrorCode;
 import br.com.integrationhub.exception.ApiErrorResponseWriter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,8 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -27,20 +26,18 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final DataSourceProperties dataSourceProperties;
     private final ApiErrorResponseWriter errorResponseWriter;
+    private final UserService userService;
 
     public SecurityConfig(
             JwtService jwtService,
             DataSourceProperties dataSourceProperties,
-            ApiErrorResponseWriter errorResponseWriter) {
+            ApiErrorResponseWriter errorResponseWriter,
+            UserService userService) {
 
         this.jwtService = jwtService;
         this.dataSourceProperties = dataSourceProperties;
         this.errorResponseWriter = errorResponseWriter;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        this.userService = userService;
     }
 
     @Bean
@@ -50,11 +47,17 @@ public class SecurityConfig {
         JwtAuthenticationFilter jwtAuthenticationFilter =
                 new JwtAuthenticationFilter(
                         jwtService,
-                        dataSourceProperties
+                        dataSourceProperties,
+                        userService,
+                        errorResponseWriter
                 );
 
         return http
                 .csrf(csrf -> csrf.disable())
+
+                .formLogin(form -> form.disable())
+
+                .httpBasic(basic -> basic.disable())
 
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(

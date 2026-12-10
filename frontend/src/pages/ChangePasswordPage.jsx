@@ -1,4 +1,10 @@
 import { useState } from 'react'
+import {
+  PASSWORD_MAXIMUM_LENGTH,
+  PASSWORD_MAXIMUM_UTF8_BYTES,
+  PASSWORD_MINIMUM_LENGTH,
+  passwordPolicyViolation,
+} from '../utils/passwordPolicy'
 import './ChangePasswordPage.css'
 
 function ChangePasswordPage({
@@ -19,10 +25,13 @@ function ChangePasswordPage({
       return
     }
 
-    if (newPassword.length < 6) {
-      setError(
-        'A nova senha deve possuir no mínimo 6 caracteres.',
-      )
+    const passwordViolation = passwordPolicyViolation(newPassword)
+    if (passwordViolation === 'too-short') {
+      setError(`A nova senha deve possuir no mínimo ${PASSWORD_MINIMUM_LENGTH} caracteres.`)
+      return
+    }
+    if (passwordViolation === 'too-long') {
+      setError(`A nova senha deve possuir no máximo ${PASSWORD_MAXIMUM_LENGTH} caracteres e ${PASSWORD_MAXIMUM_UTF8_BYTES} bytes em UTF-8.`)
       return
     }
 
@@ -84,10 +93,15 @@ function ChangePasswordPage({
                 Nova senha
               </label>
 
+              <p>
+                Use ao menos {PASSWORD_MINIMUM_LENGTH} caracteres. O limite do BCrypt é {PASSWORD_MAXIMUM_UTF8_BYTES} bytes em UTF-8.
+              </p>
+
               <input
                 id="newPassword"
                 name="newPassword"
                 type="password"
+                maxLength={PASSWORD_MAXIMUM_LENGTH}
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(event) =>
@@ -116,6 +130,7 @@ function ChangePasswordPage({
                   )
                 }
                 placeholder="Digite novamente a senha"
+                maxLength={PASSWORD_MAXIMUM_LENGTH}
                 disabled={loading}
               />
             </div>

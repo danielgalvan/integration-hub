@@ -166,7 +166,7 @@ class UserServiceTest {
         when(userRepository.existsByEmail("admin@email.com"))
                 .thenReturn(false);
 
-        when(passwordEncoder.encode("admin"))
+        when(passwordEncoder.encode("admin-senha-segura-2026"))
                 .thenReturn("$hash");
 
         when(userRepository.save(any(User.class)))
@@ -193,7 +193,7 @@ class UserServiceTest {
                 " admin ",
                 " Administrador ",
                 " admin@email.com ",
-                "admin",
+                "admin-senha-segura-2026",
                 "A",
                 "A"
         );
@@ -226,7 +226,7 @@ class UserServiceTest {
         assertEquals("A", result.status());
         assertEquals("A", result.type());
 
-        verify(passwordEncoder).encode("admin");
+        verify(passwordEncoder).encode("admin-senha-segura-2026");
     }
 
     @Test
@@ -234,13 +234,13 @@ class UserServiceTest {
         when(userRepository.count()).thenReturn(0L);
         when(userRepository.existsByUsername("admin")).thenReturn(false);
         when(userRepository.existsByEmail("admin@example.test")).thenReturn(false);
-        when(passwordEncoder.encode("senha-inicial")).thenReturn("$hash");
+        when(passwordEncoder.encode("senha-inicial-forte-2026")).thenReturn("$hash");
 
         assertTrue(userService.createFirstAdministrator(
                 " admin ",
                 " Administrador ",
                 " admin@example.test ",
-                "senha-inicial",
+                "senha-inicial-forte-2026",
                 false
         ));
 
@@ -261,10 +261,10 @@ class UserServiceTest {
         when(userRepository.count()).thenReturn(0L);
         when(userRepository.existsByUsername("admin")).thenReturn(false);
         when(userRepository.existsByEmail("admin@example.test")).thenReturn(false);
-        when(passwordEncoder.encode("senha-inicial")).thenReturn("$hash");
+        when(passwordEncoder.encode("senha-inicial-forte-2026")).thenReturn("$hash");
 
         assertTrue(userService.createFirstAdministrator(
-                "admin", "Administrador", "admin@example.test", "senha-inicial", true
+                "admin", "Administrador", "admin@example.test", "senha-inicial-forte-2026", true
         ));
 
         ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
@@ -277,7 +277,7 @@ class UserServiceTest {
         when(userRepository.count()).thenReturn(1L);
 
         assertFalse(userService.createFirstAdministrator(
-                "admin", "Administrador", null, "senha-inicial", false
+                "admin", "Administrador", null, "senha-inicial-forte-2026", false
         ));
 
         verify(userRepository).lockUserManagement();
@@ -360,7 +360,7 @@ class UserServiceTest {
         );
 
         assertEquals(
-                10,
+                24,
                 response.temporaryPassword().length()
         );
 
@@ -878,7 +878,7 @@ class UserServiceTest {
 
         when(
                 passwordEncoder.encode(
-                        "novaSenha"
+                        "nova-senha-segura-2026"
                 )
         ).thenReturn(
                 "$hash-novo"
@@ -893,7 +893,7 @@ class UserServiceTest {
         User updated =
                 userService.changePassword(
                         1L,
-                        "novaSenha"
+                        "nova-senha-segura-2026"
                 );
 
         assertEquals(
@@ -915,7 +915,7 @@ class UserServiceTest {
         );
 
         assertEquals(
-                "A nova senha deve possuir no mínimo 6 caracteres",
+                "A nova senha deve possuir no mínimo 15 caracteres",
                 exception.getMessage()
         );
         assertEquals(ApiErrorCode.INVALID_PASSWORD, exception.code());
@@ -961,7 +961,7 @@ class UserServiceTest {
         );
 
         assertEquals(
-                10,
+                24,
                 temporaryPassword.length()
         );
 

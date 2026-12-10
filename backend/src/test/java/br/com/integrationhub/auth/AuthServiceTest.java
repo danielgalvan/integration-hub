@@ -228,6 +228,7 @@ class AuthServiceTest {
                 );
 
         assertEquals(ApiErrorCode.INVALID_CREDENTIALS, exception.code());
+        assertEquals("Usuário ou senha inválidos", exception.getMessage());
     }
 
     @Test
@@ -256,6 +257,7 @@ class AuthServiceTest {
                 );
 
         assertEquals(ApiErrorCode.INVALID_CREDENTIALS, exception.code());
+        verify(userService).passwordMatches("admin", user);
     }
 
     @Test

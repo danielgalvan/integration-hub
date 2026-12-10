@@ -407,6 +407,14 @@ O gerenciamento de usuários inclui:
 -   reset administrativo;
 -   armazenamento somente do hash BCrypt.
 
+Novas senhas devem ter pelo menos 15 pontos de código Unicode e no máximo 72
+bytes em UTF-8, para impedir que BCrypt ignore silenciosamente o sufixo de uma
+senha longa. A API também limita o campo a 128 caracteres. Essa regra vale para
+criação, bootstrap, setup, redefinição e troca de senha; senhas existentes
+continuam válidas e não são redefinidas pela atualização. Consulte
+[Revisão de segurança — V2 2.16](docs/security-review-2.16.md) para os detalhes
+e riscos residuais.
+
 ### Proteção do último administrador ativo — V2 2.12
 
 Cada ambiente precisa manter pelo menos um usuário com status `A` (ativo) e
@@ -657,8 +665,8 @@ CORS_ALLOWED_ORIGINS
 ### Bootstrap do primeiro administrador
 
 O bootstrap cria um usuário ADMIN ativo somente nos ambientes habilitados cuja
-tabela `IH_USERS` está vazia. A senha usa a mesma política aplicada à troca de
-senha: não pode estar vazia e deve possuir no mínimo seis caracteres. O valor
+tabela `IH_USERS` está vazia. A senha usa a política comum: pelo menos 15
+pontos de código Unicode, no máximo 128 caracteres e 72 bytes UTF-8. O valor
 é codificado pelo `PasswordEncoder` existente e o primeiro acesso exige a troca
 da senha. A senha é validada apenas quando a criação é necessária. Ambientes
 com usuários existentes são ignorados sem alterar usuários, permissões ou
@@ -1156,6 +1164,11 @@ Entre os controles atualmente adotados estão:
 -   HTTPS no ambiente publicado;
 -   segredos e credenciais fora do repositório;
 -   tratamento centralizado de erros.
+
+A revisão estática e os controles implementados na etapa V2 2.16 estão
+descritos em [docs/security-review-2.16.md](docs/security-review-2.16.md),
+incluindo a matriz de autorização, o comportamento do JWT, controles de senha,
+proteção de consultas e riscos que ainda dependem da configuração do ambiente.
 
 ------------------------------------------------------------------------
 

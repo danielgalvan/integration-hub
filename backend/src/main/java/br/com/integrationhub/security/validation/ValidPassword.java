@@ -30,6 +30,11 @@ public @interface ValidPassword {
             "A nova senha deve possuir no mínimo "
                     + PasswordPolicy.MINIMUM_LENGTH + " caracteres";
 
+    String maximumLengthMessage() default
+            "A nova senha deve possuir no máximo "
+                    + PasswordPolicy.MAXIMUM_LENGTH + " caracteres e "
+                    + PasswordPolicy.MAXIMUM_UTF8_BYTES + " bytes em UTF-8";
+
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};

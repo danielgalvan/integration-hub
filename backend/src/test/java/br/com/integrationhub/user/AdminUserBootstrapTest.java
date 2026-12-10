@@ -209,11 +209,11 @@ class AdminUserBootstrapTest {
         BootstrapAdminProperties properties = globalProperties(false);
         properties.getEnvironments().put(
                 "tenant-a",
-                override(true, "admin-a", "Admin A", null, "senha-tenant-a")
+                override(true, "admin-a", "Admin A", null, "senha-tenant-a-segura")
         );
         properties.getEnvironments().put(
                 "tenant-b",
-                override(true, "admin-b", "Admin B", null, "senha-tenant-b")
+                override(true, "admin-b", "Admin B", null, "senha-tenant-b-segura")
         );
 
         createBootstrap(
@@ -224,8 +224,8 @@ class AdminUserBootstrapTest {
 
         assertEquals(
                 List.of(
-                        new CreatedAdmin("tenant-a", "admin-a", "senha-tenant-a"),
-                        new CreatedAdmin("tenant-b", "admin-b", "senha-tenant-b")
+                        new CreatedAdmin("tenant-a", "admin-a", "senha-tenant-a-segura"),
+                        new CreatedAdmin("tenant-b", "admin-b", "senha-tenant-b-segura")
                 ),
                 createdAdmins
         );
@@ -290,8 +290,39 @@ class AdminUserBootstrapTest {
 
         String failure = exception.getSuppressed()[0].getMessage();
         assertTrue(failure.contains("integration-hub.bootstrap.admin.password"));
-        assertTrue(failure.contains("no mínimo 6 caracteres"));
+        assertTrue(failure.contains("no mínimo 15 caracteres"));
         assertFalse(failure.contains("12345"));
+        verify(userService, never()).createFirstAdministrator(
+                anyString(), anyString(), nullable(String.class),
+                anyString(), anyBoolean()
+        );
+    }
+
+    @Test
+    void deveRejeitarSenhaInicialQueExcedeLimiteUtf8SemExporOValor() {
+        String password = "😀".repeat(25);
+        UserService userService = mock(UserService.class);
+        when(userService.count()).thenReturn(0L);
+        BootstrapAdminProperties properties = globalProperties(
+                true,
+                "admin",
+                "Administrador",
+                "",
+                password
+        );
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> createBootstrap(
+                        userService,
+                        properties,
+                        connections("cloud")
+                ).run()
+        );
+
+        String failure = exception.getSuppressed()[0].getMessage();
+        assertTrue(failure.contains("72 bytes em UTF-8"));
+        assertFalse(failure.contains(password));
         verify(userService, never()).createFirstAdministrator(
                 anyString(), anyString(), nullable(String.class),
                 anyString(), anyBoolean()
@@ -342,7 +373,7 @@ class AdminUserBootstrapTest {
                     identity[0],
                     identity[1],
                     "",
-                    "senha-valida"
+                    "senha-temporaria-bootstrap-valida"
             );
 
             IllegalStateException exception = assertThrows(
@@ -419,7 +450,7 @@ class AdminUserBootstrapTest {
                         "admin",
                         "Administrador",
                         "",
-                        "senha-valida"
+                        "senha-temporaria-bootstrap-valida"
                 ),
                 connections("cloud")
         );
@@ -429,7 +460,7 @@ class AdminUserBootstrapTest {
 
         verify(userService, times(2)).count();
         verify(userService, times(1)).createFirstAdministrator(
-                "admin", "Administrador", "", "senha-valida", true
+                "admin", "Administrador", "", "senha-temporaria-bootstrap-valida", true
         );
     }
 
@@ -438,7 +469,7 @@ class AdminUserBootstrapTest {
         UserService userService = mock(UserService.class);
         when(userService.count()).thenReturn(0L);
         when(userService.createFirstAdministrator(
-                "admin", "Administrador", "", "senha-valida", true
+                "admin", "Administrador", "", "senha-temporaria-bootstrap-valida", true
         )).thenReturn(false);
 
         createBootstrap(
@@ -448,7 +479,7 @@ class AdminUserBootstrapTest {
         ).run();
 
         verify(userService).createFirstAdministrator(
-                "admin", "Administrador", "", "senha-valida", true
+                "admin", "Administrador", "", "senha-temporaria-bootstrap-valida", true
         );
         assertNull(EnvironmentContext.get());
     }
@@ -477,7 +508,7 @@ class AdminUserBootstrapTest {
                 "admin",
                 "Administrador",
                 "",
-                "senha-valida"
+                "senha-temporaria-bootstrap-valida"
         );
 
         IllegalStateException exception = assertThrows(
@@ -562,7 +593,7 @@ class AdminUserBootstrapTest {
         UserService userService = mock(UserService.class);
         when(userService.count()).thenReturn(0L);
         when(userService.createFirstAdministrator(
-                "admin", "Administrador", "", "senha-valida", true
+                "admin", "Administrador", "", "senha-temporaria-bootstrap-valida", true
         )).thenThrow(new DataIntegrityViolationException(
                 "sensitive-database-detail"
         ));
@@ -682,7 +713,7 @@ class AdminUserBootstrapTest {
         UserService failingUserService = mock(UserService.class);
         when(failingUserService.count()).thenReturn(0L);
         when(failingUserService.createFirstAdministrator(
-                "admin", "Administrador", "", "senha-valida", true
+                "admin", "Administrador", "", "senha-temporaria-bootstrap-valida", true
         )).thenThrow(new IllegalStateException("private-detail"));
         assertThrows(
                 IllegalStateException.class,
@@ -716,7 +747,7 @@ class AdminUserBootstrapTest {
                 "admin",
                 "Administrador",
                 "",
-                "senha-valida"
+                "senha-temporaria-bootstrap-valida"
         );
     }
 

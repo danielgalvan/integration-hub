@@ -16,4 +16,18 @@ public record User(
         LocalDateTime updatedAt
 
 ) {
+
+    @Override
+    public String toString() {
+        return "User[id=" + id
+                + ", username=" + username
+                + ", name=" + name
+                + ", email=" + email
+                + ", password=[REDACTED]"
+                + ", status=" + status
+                + ", type=" + type
+                + ", passwordChangeRequired=" + passwordChangeRequired
+                + ", createdAt=" + createdAt
+                + ", updatedAt=" + updatedAt + "]";
+    }
 }

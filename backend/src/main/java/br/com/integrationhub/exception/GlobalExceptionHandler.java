@@ -70,7 +70,11 @@ public class GlobalExceptionHandler {
             "Token de configuração inválido",
             "Senha deve possuir no máximo 128 caracteres",
             "Nova senha é obrigatória",
-            "A nova senha deve possuir no mínimo 6 caracteres",
+            "A nova senha deve possuir no mínimo 15 caracteres",
+            "A nova senha deve possuir no máximo 128 caracteres",
+            "A nova senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8",
+            "A senha deve possuir no mínimo 15 caracteres",
+            "A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8",
             "nome do parâmetro é obrigatório",
             "nome do parâmetro é inválido",
             "tipo do parâmetro é obrigatório",
@@ -107,6 +111,10 @@ public class GlobalExceptionHandler {
         HttpStatus status = BusinessExceptionStatusResolver.resolve(exception);
         logger.warn("Regra de negócio rejeitou {} com código {}",
                 request.getRequestURI(), exception.code());
+        if (status.is5xxServerError()) {
+            return response(status, ApiErrorCode.INTERNAL_ERROR,
+                    INTERNAL_ERROR_MESSAGE, request);
+        }
         return response(status, exception.code(), exception.getMessage(), request);
     }
 

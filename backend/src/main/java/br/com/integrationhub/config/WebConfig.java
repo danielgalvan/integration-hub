@@ -22,6 +22,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "DELETE",
                         "OPTIONS"
                 )
-                .allowedHeaders("*");
+                .allowedHeaders(
+                        "Authorization",
+                        "Content-Type",
+                        "X-API-Key"
+                );
     }
 }

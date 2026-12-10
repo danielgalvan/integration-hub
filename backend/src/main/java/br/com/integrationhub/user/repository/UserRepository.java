@@ -1,6 +1,7 @@
 package br.com.integrationhub.user.repository;
 
 import br.com.integrationhub.user.model.User;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +13,8 @@ public interface UserRepository {
     Optional<User> findById(Long id);
 
     Optional<User> findByUsername(String username);
+
+    Optional<UserAuthorizationState> findAuthorizationStateByUsername(String username);
 
     User save(User user);
 

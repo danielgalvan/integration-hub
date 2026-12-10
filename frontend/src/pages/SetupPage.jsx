@@ -3,6 +3,12 @@ import {
   createInitialAdmin,
   getSetupStatus,
 } from '../services/setupService'
+import {
+  PASSWORD_MAXIMUM_LENGTH,
+  PASSWORD_MAXIMUM_UTF8_BYTES,
+  PASSWORD_MINIMUM_LENGTH,
+  passwordPolicyViolation,
+} from '../utils/passwordPolicy'
 import './LoginPage.css'
 
 const SETUP_CONFLICT_MESSAGE =
@@ -119,8 +125,17 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
     event.preventDefault()
     if (status !== 'available' || loading || submittingRef.current) return
 
-    if (password.length < 6) {
-      setError('A senha deve possuir no mínimo 6 caracteres.')
+    const passwordViolation = passwordPolicyViolation(password)
+    if (passwordViolation === 'required') {
+      setError('A senha é obrigatória.')
+      return
+    }
+    if (passwordViolation === 'too-short') {
+      setError(`A senha deve possuir no mínimo ${PASSWORD_MINIMUM_LENGTH} caracteres.`)
+      return
+    }
+    if (passwordViolation === 'too-long') {
+      setError(`A senha deve possuir no máximo ${PASSWORD_MAXIMUM_LENGTH} caracteres e ${PASSWORD_MAXIMUM_UTF8_BYTES} bytes em UTF-8.`)
       return
     }
     if (!confirmPassword) {
@@ -159,7 +174,8 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
     } catch (requestError) {
       if (!mountedRef.current) return
       const setupAlreadyCompleted = requestError?.status === 409
-        && (requestError?.code === 'SETUP_ALREADY_COMPLETED' || !requestError?.code)
+        && (requestError?.code === 'SETUP_ALREADY_COMPLETED'
+          || (!requestError?.hasApiErrorCode && !requestError?.code))
 
       if (setupAlreadyCompleted) {
         clearSensitiveFields()
@@ -286,8 +302,7 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
                     name="ihub-setup-password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
-                    minLength={6}
-                    maxLength={128}
+                    maxLength={PASSWORD_MAXIMUM_LENGTH}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
@@ -308,7 +323,7 @@ function SetupPage({ environment, onBack, onSuccess, onConflict }) {
                 </div>
                 <small className="setup-page__hint">
                   <span id="setup-password-hint">
-                  Use ao menos 6 caracteres.
+                  Use ao menos {PASSWORD_MINIMUM_LENGTH} caracteres. O limite técnico do BCrypt é {PASSWORD_MAXIMUM_UTF8_BYTES} bytes em UTF-8.
                   </span>
                 </small>
               </div>

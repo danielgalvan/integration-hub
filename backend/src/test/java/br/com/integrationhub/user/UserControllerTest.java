@@ -11,6 +11,7 @@ import br.com.integrationhub.user.dto.UserCreateResponse;
 import br.com.integrationhub.user.dto.UserResponse;
 import br.com.integrationhub.user.dto.UserUpdateRequest;
 import br.com.integrationhub.user.model.User;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 import br.com.integrationhub.user.service.UserService;
 
 import org.junit.jupiter.api.Test;
@@ -410,10 +411,14 @@ class UserControllerTest {
 
         when(jwtService.getEnvironment("token-admin"))
                 .thenReturn("test");
+        when(jwtService.getAuthVersion("token-admin"))
+                .thenReturn("0");
 
         when(dataSourceProperties.getConnection("test"))
                 .thenReturn(
                         new DataSourceProperties.ConnectionProperties());
+        when(userService.findAuthorizationStateByUsername("admin"))
+                .thenReturn(Optional.of(new UserAuthorizationState("A", "A", "N", null)));
     }
 
     private User createUser() {

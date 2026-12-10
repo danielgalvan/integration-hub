@@ -36,7 +36,7 @@ function fillSetupFields({
   username = 'admin',
   name = 'Administrador',
   email = 'admin@example.test',
-  password = 'senha-segura',
+  password = 'senha-segura-para-admin',
   confirmPassword = password,
   setupToken = VALID_TOKEN,
 } = {}) {
@@ -125,7 +125,7 @@ describe('SetupPage', () => {
     submitSetup()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'A senha deve possuir no mínimo 6 caracteres.',
+      'A senha deve possuir no mínimo 15 caracteres.',
     )
     expect(setupService.createInitialAdmin).not.toHaveBeenCalled()
   })
@@ -187,12 +187,12 @@ describe('SetupPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
     expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'text')
-    expect(screen.getByLabelText('Senha')).toHaveValue('senha-segura')
+    expect(screen.getByLabelText('Senha')).toHaveValue('senha-segura-para-admin')
     expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute('type', 'password')
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar confirmação de senha' }))
     expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute('type', 'text')
-    expect(screen.getByLabelText('Confirmar senha')).toHaveValue('senha-segura')
+    expect(screen.getByLabelText('Confirmar senha')).toHaveValue('senha-segura-para-admin')
 
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }))
     expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'password')
@@ -279,8 +279,8 @@ describe('SetupPage', () => {
     fillSetupFields({
       username: ' admin ',
       name: ' Administrador ',
-      password: 'senha-segura',
-      confirmPassword: 'senha-segura',
+      password: 'senha-segura-para-admin',
+      confirmPassword: 'senha-segura-para-admin',
       setupToken: token,
     })
 
@@ -291,7 +291,7 @@ describe('SetupPage', () => {
       username: 'admin',
       name: 'Administrador',
       email: 'admin@example.test',
-      password: 'senha-segura',
+      password: 'senha-segura-para-admin',
       setupToken: token,
     }))
     expect(setupService.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('confirmPassword')
@@ -373,8 +373,27 @@ describe('SetupPage', () => {
     expect(onBack).not.toHaveBeenCalled()
     expect(onConflict).not.toHaveBeenCalled()
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('Senha')).toHaveValue('senha-segura')
+    expect(screen.getByLabelText('Senha')).toHaveValue('senha-segura-para-admin')
     expect(screen.getByLabelText('Token de configuração')).toHaveValue(VALID_TOKEN)
+  })
+
+  it('não trata código de erro malformado como conflito legado de setup', async () => {
+    setupService.createInitialAdmin.mockRejectedValue(Object.assign(
+      new Error('Não foi possível concluir a configuração inicial. Tente novamente.'),
+      { status: 409, hasApiErrorCode: true },
+    ))
+    const { onBack, onSuccess, onConflict } = renderSetup()
+    await waitForSetupForm()
+    fillSetupFields()
+
+    submitSetup()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível concluir a configuração inicial. Tente novamente.',
+    )
+    expect(onBack).not.toHaveBeenCalled()
+    expect(onConflict).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
   })
 
   it('mantém 403 corrigível na tela e permite nova tentativa', async () => {

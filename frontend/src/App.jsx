@@ -20,12 +20,12 @@ import {
 } from './services/authService'
 import {
   clearAuth,
+  getEnvironment,
   getEnvironmentName,
   getRole,
   getToken,
   isPasswordChangeRequired,
   saveAuth,
-  setPasswordChangeRequired,
 } from './utils/authStorage'
 
 const PAGE_TITLES = {
@@ -253,9 +253,12 @@ function App() {
       newPassword,
     )
 
-    setPasswordChangeRequired(false)
-
-    setPasswordChangeRequiredState(false)
+    const environment = getEnvironment() || ''
+    clearSession()
+    handleReturnToLogin(
+      environment,
+      'Senha alterada. Entre novamente com a nova senha.',
+    )
   }
 
   function handleOpenEndpoints(integration) {

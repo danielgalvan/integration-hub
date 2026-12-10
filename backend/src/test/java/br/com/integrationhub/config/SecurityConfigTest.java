@@ -22,6 +22,7 @@ import br.com.integrationhub.setup.SetupController;
 import br.com.integrationhub.service.DatabaseHealthService;
 import br.com.integrationhub.user.controller.UserController;
 import br.com.integrationhub.user.service.UserService;
+import br.com.integrationhub.user.model.UserAuthorizationState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({
@@ -114,7 +116,17 @@ class SecurityConfigTest {
     void devePermitirHealthSemToken() throws Exception {
 
         mockMvc.perform(get("/api/health"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void naoExpoeLoginDeFormularioNemAutenticacaoBasic() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
     }
 
     @Test
@@ -178,7 +190,7 @@ class SecurityConfigTest {
                                   "username": "admin",
                                   "name": "Administrador",
                                   "email": "",
-                                  "password": "senha-inicial",
+                                  "password": "senha-inicial-forte-2026",
                                   "setupToken": "token-de-configuracao",
                                   "status": "I",
                                   "type": "U"
@@ -192,7 +204,7 @@ class SecurityConfigTest {
                         request.environment().equals("dev")
                                 && request.username().equals("admin")
                                 && request.name().equals("Administrador")
-                                && request.password().equals("senha-inicial")
+                                && request.password().equals("senha-inicial-forte-2026")
                                 && request.setupToken().equals("token-de-configuracao")
                 )
         );
@@ -219,7 +231,7 @@ class SecurityConfigTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -241,7 +253,7 @@ class SecurityConfigTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -263,7 +275,7 @@ class SecurityConfigTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -285,7 +297,7 @@ class SecurityConfigTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                          "newPassword": "novaSenha"
+                                          "newPassword": "nova-senha-segura-2026"
                                         }
                                         """)
                 )
@@ -950,6 +962,12 @@ class SecurityConfigTest {
 
         when(jwtService.getEnvironment(token))
                 .thenReturn("dev");
+        when(jwtService.getAuthVersion(token))
+                .thenReturn("0");
+
+        when(userService.findAuthorizationStateByUsername(username))
+                .thenReturn(java.util.Optional.of(
+                        new UserAuthorizationState("A", role, "N", null)));
 
         when(dataSourceProperties.getConnection("dev"))
                 .thenReturn(
