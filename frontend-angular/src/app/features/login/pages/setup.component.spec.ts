@@ -43,8 +43,8 @@ describe('SetupComponent', () => {
       username: ' admin ',
       name: ' Administrador ',
       email: 'admin@example.com',
-      password: 'secret1',
-      confirmPassword: 'secret1',
+      password: 'senha-forte-de-teste-123',
+      confirmPassword: 'senha-forte-de-teste-123',
       setupToken: 's'.repeat(32),
     });
   }
@@ -79,6 +79,19 @@ describe('SetupComponent', () => {
     fixture.destroy();
   });
 
+  it('valida a política de senha mínima e o limite de bytes UTF-8', () => {
+    const fixture = createFixture();
+    const password = fixture.componentInstance.form.controls.password;
+
+    password.setValue('a'.repeat(14));
+    expect(password.hasError('passwordTooShort')).toBe(true);
+    password.setValue('😀'.repeat(19));
+    expect(password.hasError('passwordTooLong')).toBe(true);
+    password.setValue('senha-forte-de-teste-123');
+    expect(password.valid).toBe(true);
+    fixture.destroy();
+  });
+
   it('valida a confirmação como obrigatória e compara sem remover espaços', () => {
     const fixture = createFixture();
     const component = fixture.componentInstance;
@@ -86,7 +99,7 @@ describe('SetupComponent', () => {
     component.form.controls.confirmPassword.setValue('');
     expect(component.form.controls.confirmPassword.hasError('required')).toBe(true);
 
-    component.form.controls.confirmPassword.setValue('secret1 ');
+    component.form.controls.confirmPassword.setValue('senha-forte-de-teste-123 ');
     expect(component.form.hasError('passwordMismatch')).toBe(true);
     component.form.controls.confirmPassword.markAsTouched();
     fixture.detectChanges();
@@ -110,13 +123,13 @@ describe('SetupComponent', () => {
     fixture.nativeElement.querySelector('[aria-label="Mostrar senha"]').click();
     fixture.detectChanges();
     expect(password.type).toBe('text');
-    expect(password.value).toBe('secret1');
+    expect(password.value).toBe('senha-forte-de-teste-123');
     expect(confirmation.type).toBe('password');
 
     fixture.nativeElement.querySelector('[aria-label="Mostrar confirmação de senha"]').click();
     fixture.detectChanges();
     expect(confirmation.type).toBe('text');
-    expect(confirmation.value).toBe('secret1');
+    expect(confirmation.value).toBe('senha-forte-de-teste-123');
     expect(api.createInitialAdmin).not.toHaveBeenCalled();
     fixture.destroy();
   });
@@ -160,8 +173,8 @@ describe('SetupComponent', () => {
     );
     const fixture = createFixture();
     const component = fixture.componentInstance;
-    component.form.controls.password.setValue('secret1');
-    component.form.controls.confirmPassword.setValue('secret1');
+    component.form.controls.password.setValue('senha-forte-de-teste-123');
+    component.form.controls.confirmPassword.setValue('senha-forte-de-teste-123');
     component.form.controls.setupToken.setValue('s'.repeat(32));
 
     routeParams.next(convertToParamMap({ environment: 'dev' }));
@@ -217,8 +230,8 @@ describe('SetupComponent', () => {
       username: '   ',
       name: 'Administrador',
       email: '',
-      password: 'secret1',
-      confirmPassword: 'secret1',
+      password: 'senha-forte-de-teste-123',
+      confirmPassword: 'senha-forte-de-teste-123',
       setupToken: 's'.repeat(32),
     });
 
@@ -243,7 +256,7 @@ describe('SetupComponent', () => {
       username: 'admin',
       name: 'Administrador',
       email: 'admin@example.com',
-      password: 'secret1',
+      password: 'senha-forte-de-teste-123',
       setupToken: 's'.repeat(32),
     });
     expect(api.createInitialAdmin.mock.calls[0][0]).not.toHaveProperty('role');
@@ -278,6 +291,24 @@ describe('SetupComponent', () => {
       queryParams: { environment: 'cloud' },
       state: { setupConflict: true },
     });
+    fixture.destroy();
+  });
+
+  it('não trata código de conflito malformado como resposta legada de setup', () => {
+    api.createInitialAdmin.mockReturnValue(throwError(() => ({
+      status: 409,
+      error: { code: 'invalid-code', message: 'detalhe não confiável' },
+    })));
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = createFixture();
+    const component = fixture.componentInstance;
+    fillValidForm(component);
+
+    component.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.form.controls.password.value).toBe('senha-forte-de-teste-123');
     fixture.destroy();
   });
 
@@ -339,7 +370,7 @@ describe('SetupComponent', () => {
 
     expect(navigate).not.toHaveBeenCalled();
     expect(component.error()).toBe(conflictMessage);
-    expect(component.form.controls.password.value).toBe('secret1');
+    expect(component.form.controls.password.value).toBe('senha-forte-de-teste-123');
     expect(component.form.controls.setupToken.value).toBe('s'.repeat(32));
     fixture.destroy();
   });
@@ -357,8 +388,8 @@ describe('SetupComponent', () => {
 
     expect(component.error()).toBe('Token inválido.');
     expect(component.loading()).toBe(false);
-    expect(component.form.controls.password.value).toBe('secret1');
-    expect(component.form.controls.confirmPassword.value).toBe('secret1');
+    expect(component.form.controls.password.value).toBe('senha-forte-de-teste-123');
+    expect(component.form.controls.confirmPassword.value).toBe('senha-forte-de-teste-123');
     expect(component.form.controls.setupToken.value).toBe('s'.repeat(32));
     fixture.destroy();
   });

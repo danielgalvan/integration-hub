@@ -10,5 +10,6 @@ export interface ApiErrorResponse {
   message: string;
   path?: string;
   code?: string;
+  codeProvided?: boolean;
   fieldErrors?: ApiFieldError[];
 }

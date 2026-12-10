@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { catchError, distinctUntilChanged, map, Observable, of, switchMap } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
+import { passwordPolicyValidator } from '../../../core/auth/password-policy';
 import { InitialAdminRequest } from '../../../core/models/setup.models';
 import { getApiErrorPayload } from '../../../core/http/api-error';
 
@@ -59,7 +60,7 @@ export class SetupComponent {
     username: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]],
     email: ['', [Validators.email, Validators.maxLength(200)]],
-    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(128)]],
+    password: ['', passwordPolicyValidator],
     confirmPassword: ['', Validators.required],
     setupToken: ['', [Validators.required, Validators.minLength(32), Validators.maxLength(512)]],
   }, { validators: passwordConfirmationValidator });
@@ -124,10 +125,10 @@ export class SetupComponent {
         },
         error: error => {
           this.loading.set(false);
-          const apiErrorCode = getApiErrorPayload(error)?.code;
+          const apiError = getApiErrorPayload(error);
           if (
             error.status === 409
-            && (apiErrorCode === 'SETUP_ALREADY_COMPLETED' || !apiErrorCode)
+            && (apiError?.code === 'SETUP_ALREADY_COMPLETED' || apiError?.codeProvided === false)
           ) {
             this.clearSensitiveFields();
             this.navigateToLogin(submittedEnvironment, { setupConflict: true });

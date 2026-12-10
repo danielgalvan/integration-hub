@@ -47,8 +47,8 @@ describe('navegação e títulos do setup', () => {
       username: 'admin',
       name: 'Administrador',
       email: '',
-      password: 'secret1',
-      confirmPassword: 'secret1',
+      password: 'senha-forte-de-teste-123',
+      confirmPassword: 'senha-forte-de-teste-123',
       setupToken: 's'.repeat(32),
     });
 
@@ -68,8 +68,8 @@ describe('navegação e títulos do setup', () => {
       username: 'admin',
       name: 'Administrador',
       email: '',
-      password: 'secret1',
-      confirmPassword: 'secret1',
+      password: 'senha-forte-de-teste-123',
+      confirmPassword: 'senha-forte-de-teste-123',
       setupToken: 's'.repeat(32),
     });
     setup.submit();

@@ -55,11 +55,6 @@ export class SessionService {
     this.validationError.set(message);
   }
 
-  setPasswordChanged(): void {
-    this.persist(KEYS.passwordChangeRequired, 'false');
-    this.passwordChangeRequired.set(false);
-  }
-
   clear(): void {
     Object.values(KEYS).forEach(key => sessionStorage.removeItem(key));
     this.token.set(null);

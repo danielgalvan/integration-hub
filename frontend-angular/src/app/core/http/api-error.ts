@@ -46,7 +46,16 @@ const API_ERROR_CATALOG: Readonly<Record<string, ApiErrorDefinition>> = Object.f
   INVALID_PASSWORD: {
     status: 400,
     message: 'A senha informada não atende à política de segurança.',
-    messages: ['Nova senha é obrigatória', 'A nova senha deve possuir no mínimo 6 caracteres'],
+    messages: [
+      'Nova senha é obrigatória',
+      'A nova senha deve possuir no mínimo 15 caracteres',
+      'A nova senha deve possuir no máximo 128 caracteres',
+      'A nova senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8',
+      'Senha é obrigatória',
+      'A senha deve possuir no mínimo 15 caracteres',
+      'A senha deve possuir no máximo 128 caracteres',
+      'A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8',
+    ],
   },
   AUTHENTICATION_REQUIRED: { status: 401, message: 'Autenticação necessária.' },
   INVALID_CREDENTIALS: {
@@ -178,7 +187,12 @@ const SAFE_VALIDATION_MESSAGES = new Set([
   'Token de configuração inválido',
   'Senha deve possuir no máximo 128 caracteres',
   'Nova senha é obrigatória',
-  'A nova senha deve possuir no mínimo 6 caracteres',
+  'A nova senha deve possuir no mínimo 15 caracteres',
+  'A nova senha deve possuir no máximo 128 caracteres',
+  'A nova senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8',
+  'A senha deve possuir no mínimo 15 caracteres',
+  'A senha deve possuir no máximo 128 caracteres',
+  'A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8',
   'nome do parâmetro é obrigatório',
   'nome do parâmetro é inválido',
   'tipo do parâmetro é obrigatório',
@@ -274,6 +288,7 @@ function normalizePayload(status: number, body: Record<string, unknown>): ApiErr
     status,
     error: status === 0 ? 'Network Error' : HTTP_ERROR_NAMES[status] ?? 'HTTP Error',
     message,
+    codeProvided,
   };
   if (status === 0) {
     payload.code = 'NETWORK_ERROR';
@@ -289,14 +304,21 @@ function normalizePayload(status: number, body: Record<string, unknown>): ApiErr
 
 export function getApiErrorPayload(error: unknown): ApiErrorResponse | null {
   const outer = asRecord(error);
-  const body = asRecord(outer?.['error']);
-  if (!outer || !body) return null;
+  if (!outer) return null;
 
+  const body = asRecord(outer['error']);
   const status = typeof outer['status'] === 'number'
     ? outer['status']
-    : typeof body['status'] === 'number'
+    : typeof body?.['status'] === 'number'
       ? body['status']
       : 0;
+  if (!body) {
+    if (status === 0 && typeof outer['status'] !== 'number') return null;
+    if (hasOwn(outer, 'error') && outer['error'] !== null && outer['error'] !== undefined) {
+      return normalizePayload(status, { code: null });
+    }
+    return normalizePayload(status, {});
+  }
   return normalizePayload(status, body);
 }
 

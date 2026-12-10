@@ -47,8 +47,11 @@ export class LoginComponent {
       setupSuccess?: boolean;
       setupUnavailable?: boolean;
       setupConflict?: boolean;
+      passwordChanged?: boolean;
     } | undefined;
-    if (navigationState?.setupSuccess) {
+    if (navigationState?.passwordChanged) {
+      this.setupMessage.set('Senha alterada. Entre novamente com a nova senha.');
+    } else if (navigationState?.setupSuccess) {
       this.setupMessage.set('Administrador criado. Agora você já pode entrar com as credenciais definidas.');
     } else if (navigationState?.setupConflict) {
       this.setupMessage.set('A configuração inicial deste ambiente já foi concluída. Utilize a tela de login para acessar o sistema.');

@@ -239,6 +239,34 @@ describe('UsersComponent', () => {
     fixture.destroy();
   });
 
+  it('não recarrega usuários para um código 409 malformado', () => {
+    const api = {
+      users: vi.fn(() => of([user])),
+      createUser: vi.fn(() => of({ user, temporaryPassword: 'temporary' })),
+      updateUser: vi.fn(() => throwError(() => ({ status: 409, error: { code: 'invalid-code', message: 'detalhe' } }))),
+      resetPassword: vi.fn(() => of({ temporaryPassword: 'temporary' })),
+      deleteUser: vi.fn(() => of(void 0)),
+    };
+    TestBed.configureTestingModule({
+      imports: [UsersComponent],
+      providers: [
+        { provide: UsersApiService, useValue: api },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: ConfirmationService, useValue: { confirm: vi.fn(() => of(false)) } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(UsersComponent);
+    const component = fixture.componentInstance;
+    component.editUser(user);
+    component.save({ name: 'Alterado' });
+
+    expect(api.users).toHaveBeenCalledOnce();
+    expect(component.formError()).toBe('Conflito ao processar a operação.');
+    fixture.destroy();
+  });
+
   it('recarrega a lista e mostra conflito ao excluir usuário', () => {
     const conflictMessage = 'O ambiente deve possuir pelo menos um administrador ativo.';
     const api = {

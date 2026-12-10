@@ -77,6 +77,15 @@ describe('normalização de erros da API', () => {
 
     expect(response).toMatchObject({ status: 409, message: 'A configuração inicial já foi concluída.' });
     expect(response).not.toHaveProperty('code');
+    expect(response.codeProvided).toBe(false);
+  });
+
+  it('classifica HTTP 409 sem corpo como legado sem código', () => {
+    expect(getApiErrorPayload({ status: 409 })).toMatchObject({
+      status: 409,
+      codeProvided: false,
+      message: 'Conflito ao processar a operação.',
+    });
   });
 
   it('não interpreta código desconhecido 409 como conflito de último administrador', () => {
@@ -137,6 +146,7 @@ describe('normalização de erros da API', () => {
 
     expect(response).toMatchObject({ status: 400, message: 'Confira os dados informados e tente novamente.' });
     expect(response).not.toHaveProperty('code');
+    expect(response.codeProvided).toBe(true);
     expect(response.message).not.toContain('ORA-01017');
   });
 
@@ -161,6 +171,7 @@ describe('normalização de erros da API', () => {
         fieldErrors: [
           { field: 'username', message: 'Usuário é obrigatório', rejectedValue: 'fake-user' },
           { field: 'password', message: 'Senha é obrigatória', value: 'fake-password' },
+          { field: 'password', message: 'A senha deve possuir no mínimo 15 caracteres', value: 'fake-password' },
           { field: '<img src=x>', message: 'Nome é obrigatório' },
           { field: 'name', message: '<b>internal class</b>' },
           { field: 'sql', message: 'ORA-01017 select * from users' },
@@ -172,6 +183,7 @@ describe('normalização de erros da API', () => {
     expect(response.fieldErrors).toEqual([
       { field: 'username', message: 'Usuário é obrigatório' },
       { field: 'password', message: 'Senha é obrigatória' },
+      { field: 'password', message: 'A senha deve possuir no mínimo 15 caracteres' },
     ]);
     expect(JSON.stringify(response.fieldErrors)).not.toMatch(/fake-|ORA|select|<b>|rejectedValue|value/);
   });

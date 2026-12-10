@@ -77,8 +77,8 @@ export class UsersComponent {
       error: error => {
         this.saving.set(false);
         this.formError.set(this.message(error, 'Não foi possível salvar o usuário.'));
-        const apiErrorCode = getApiErrorPayload(error)?.code;
-        if (error.status === 409 && (apiErrorCode === 'LAST_ACTIVE_ADMIN' || !apiErrorCode)) this.load(true);
+        const apiError = getApiErrorPayload(error);
+        if (error.status === 409 && (apiError?.code === 'LAST_ACTIVE_ADMIN' || apiError?.codeProvided === false)) this.load(true);
       },
     });
   }
@@ -112,8 +112,8 @@ export class UsersComponent {
         next: () => { this.snack.open('Usuário excluído.', 'Fechar', { duration: 1800 }); this.load(); },
         error: error => {
           this.error.set(this.message(error, 'Não foi possível excluir o usuário.'));
-          const apiErrorCode = getApiErrorPayload(error)?.code;
-          if (error.status === 409 && (apiErrorCode === 'LAST_ACTIVE_ADMIN' || !apiErrorCode)) this.load(true);
+          const apiError = getApiErrorPayload(error);
+          if (error.status === 409 && (apiError?.code === 'LAST_ACTIVE_ADMIN' || apiError?.codeProvided === false)) this.load(true);
         },
       });
     });

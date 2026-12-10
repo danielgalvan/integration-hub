@@ -125,6 +125,18 @@ describe('LoginComponent', () => {
     emptyFixture.destroy();
   });
 
+  it('informa que uma senha alterada exige novo login', () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'getCurrentNavigation').mockReturnValue({
+      extras: { state: { passwordChanged: true } },
+    } as never);
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Senha alterada. Entre novamente com a nova senha.');
+    fixture.destroy();
+  });
+
   it('shows a compact login form with environment after username and password', () => {
     const fixture = TestBed.createComponent(LoginComponent);
     fixture.detectChanges();

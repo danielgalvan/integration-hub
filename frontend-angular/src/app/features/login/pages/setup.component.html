@@ -58,13 +58,16 @@
 
           <mat-form-field appearance="outline">
             <mat-label>Senha</mat-label>
-            <input matInput id="setup-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" name="ihub-setup-password" autocomplete="new-password" minlength="6" maxlength="128" required>
+            <input matInput id="setup-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" name="ihub-setup-password" autocomplete="new-password" minlength="15" maxlength="128" required>
             <button mat-icon-button matSuffix type="button" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="showPassword()" aria-controls="setup-password" [disabled]="loading()" (click)="showPassword.set(!showPassword())">
               <mat-icon aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
-            <mat-hint>Use ao menos 6 caracteres.</mat-hint>
-            @if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
-              <mat-error>A senha deve possuir no mínimo 6 caracteres.</mat-error>
+            <mat-hint>Use ao menos 15 caracteres. O limite do BCrypt é 72 bytes em UTF-8.</mat-hint>
+            @if (form.controls.password.hasError('passwordTooShort') && form.controls.password.touched) {
+              <mat-error>A senha deve possuir no mínimo 15 caracteres.</mat-error>
+            }
+            @if (form.controls.password.hasError('passwordTooLong') && form.controls.password.touched) {
+              <mat-error>A senha deve possuir no máximo 128 caracteres e 72 bytes em UTF-8.</mat-error>
             }
             @if (form.controls.password.hasError('required') && form.controls.password.touched) {
               <mat-error>Informe uma senha.</mat-error>

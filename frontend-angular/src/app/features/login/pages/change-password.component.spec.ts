@@ -6,47 +6,65 @@ import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { SessionService } from '../../../core/auth/session.service';
 import { ChangePasswordComponent } from './change-password.component';
 
+const validPassword = 'senha-longa-e-segura-123';
+
+function configure(api: { changePassword: ReturnType<typeof vi.fn> }, session: object) {
+  TestBed.configureTestingModule({
+    imports: [ChangePasswordComponent],
+    providers: [
+      provideRouter([]),
+      { provide: AuthApiService, useValue: api },
+      { provide: SessionService, useValue: session },
+    ],
+  });
+}
+
 describe('ChangePasswordComponent', () => {
-  it('altera a senha e libera a navegação para integrações', () => {
+  it('valida a senha, encerra a sessão revogada e retorna ao login', () => {
     const api = { changePassword: vi.fn(() => of(void 0)) };
-    const session = { setPasswordChanged: vi.fn() };
-    TestBed.configureTestingModule({
-      imports: [ChangePasswordComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AuthApiService, useValue: api },
-        { provide: SessionService, useValue: session },
-      ],
-    });
+    const session = { environment: vi.fn(() => 'cloud'), clear: vi.fn() };
+    configure(api, session);
 
     const router = TestBed.inject(Router);
-    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(ChangePasswordComponent);
     const component = fixture.componentInstance;
-    component.form.setValue({ password: 'senha-nova', confirmation: 'senha-nova' });
+    component.form.setValue({ password: validPassword, confirmation: validPassword });
 
     component.submit();
 
-    expect(api.changePassword).toHaveBeenCalledWith('senha-nova');
-    expect(session.setPasswordChanged).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith('/integrations');
+    expect(api.changePassword).toHaveBeenCalledWith(validPassword);
+    expect(session.clear).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { environment: 'cloud' },
+      state: { passwordChanged: true },
+    });
+    fixture.destroy();
+  });
+
+  it.each([
+    { label: 'menos de 15 caracteres', password: 'senha-curta' },
+    { label: 'mais de 72 bytes UTF-8', password: '😀'.repeat(19) },
+  ])('não envia senha com $label', ({ password }) => {
+    const api = { changePassword: vi.fn(() => of(void 0)) };
+    configure(api, { environment: vi.fn(() => 'cloud'), clear: vi.fn() });
+    const fixture = TestBed.createComponent(ChangePasswordComponent);
+    const component = fixture.componentInstance;
+    component.form.setValue({ password, confirmation: password });
+
+    component.submit();
+
+    expect(api.changePassword).not.toHaveBeenCalled();
+    expect(component.form.controls.password.invalid).toBe(true);
     fixture.destroy();
   });
 
   it('não envia senhas diferentes e apresenta uma mensagem de erro', () => {
     const api = { changePassword: vi.fn(() => of(void 0)) };
-    TestBed.configureTestingModule({
-      imports: [ChangePasswordComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AuthApiService, useValue: api },
-        { provide: SessionService, useValue: { setPasswordChanged: vi.fn() } },
-      ],
-    });
-
+    configure(api, { environment: vi.fn(() => 'cloud'), clear: vi.fn() });
     const fixture = TestBed.createComponent(ChangePasswordComponent);
     const component = fixture.componentInstance;
-    component.form.setValue({ password: 'senha-nova', confirmation: 'outra-senha' });
+    component.form.setValue({ password: validPassword, confirmation: 'outra-senha-longa-123' });
 
     component.submit();
 
